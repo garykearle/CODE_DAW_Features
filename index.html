@@ -14,19 +14,20 @@
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       background: #0f0f17;
       color: #c8c8d8;
+      padding-top: 36px;
     }
 
     /* ── Left Sidebar Navigation ──────────────────────────────────── */
     nav.sidebar {
       width: 230px;
-      min-height: 100vh;
+      min-height: calc(100vh - 36px);
       background: #16161f;
       border-right: 1px solid #2a2a3d;
       padding: 0;
       flex-shrink: 0;
       position: sticky;
-      top: 0;
-      height: 100vh;
+      top: 36px;
+      height: calc(100vh - 36px);
       overflow-y: auto;
     }
 
@@ -210,6 +211,13 @@
 </head>
 <body>
 
+  <!-- ── Hub navigation bar ────────────────────────────────────── -->
+  <div style="position:fixed;top:0;left:0;right:0;height:36px;background:#0d0f15;border-bottom:1px solid #2a2a3d;display:flex;align-items:center;padding:0 20px;z-index:9999;font-family:'Segoe UI',system-ui,sans-serif;">
+    <a href="../DOCUMENTATION_WEBSITE/index.html" style="font-size:12px;font-weight:600;color:#89b4fa;text-decoration:none;letter-spacing:0.04em;display:flex;align-items:center;gap:6px;">
+      <span style="font-size:14px;">&#8592;</span> garykearleDSP Hub
+    </a>
+  </div>
+
   <!-- ── Left Navigation Sidebar ────────────────────────────────── -->
   <nav class="sidebar">
     <div class="logo">
@@ -235,7 +243,7 @@
         </ul>
       </li>
       <li>
-        <a href="stm32-midi-player.html">STM32 MIDI Player</a>
+        <a href="stm32-midi-player.html">STM32: N657X0 Custom PCB</a>
         <ul class="submenu">
           <li><a href="stm32-midi-player.html#overview">Overview</a></li>
           <li><a href="stm32-midi-player.html#design-decisions">Design Decisions</a></li>
@@ -246,6 +254,20 @@
           <li><a href="stm32-midi-player.html#code-synth">Synthesizer</a></li>
           <li><a href="stm32-midi-player.html#code-audio">SAI Audio Output</a></li>
           <li><a href="stm32-midi-player.html#code-transport">Transport Controls</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32n6570-dk-midi-player.html">STM32: N6570-DK Board</a>
+        <ul class="submenu">
+          <li><a href="stm32n6570-dk-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#external-hw">External Hardware</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-codec">CS42L51 Codec Init</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-lcd">LCD Transport UI</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-audio">Audio Output</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-shared">Shared Code</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-main">Integration &amp; Main</a></li>
         </ul>
       </li>
       <li class="placeholder">MIDI File Parser</li>
@@ -296,8 +318,14 @@
 
       <a class="card" href="stm32-midi-player.html">
         <span class="tag">Embedded</span>
-        <h3>STM32N657X0 MIDI Player</h3>
+        <h3>STM32: N657X0 Custom PCB</h3>
         <p>SD card file reading, wavetable synthesis, SAI/I2S output, and full CubeMX config on Cortex-M55.</p>
+      </a>
+
+      <a class="card" href="stm32n6570-dk-midi-player.html">
+        <span class="tag">Embedded</span>
+        <h3>STM32: N6570-DK Board</h3>
+        <p>Same MIDI pipeline on the STM32N6570-DK Discovery Kit: CS42L51 codec, 5" LCD touch UI, SDMMC2 SD card.</p>
       </a>
 
       <div class="card placeholder">

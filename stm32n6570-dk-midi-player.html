@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STM32N6570-DK MIDI Player — DAW Features</title>
+
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { display: flex; min-height: 100vh; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0f0f17; color: #c8c8d8; }
+    nav.sidebar { width: 230px; min-height: 100vh; background: #16161f; border-right: 1px solid #2a2a3d; padding: 0; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar .logo { padding: 24px 20px 16px; border-bottom: 1px solid #2a2a3d; }
+    nav.sidebar .logo h1 { font-size: 1rem; font-weight: 700; color: #e0e0f0; letter-spacing: .04em; text-transform: uppercase; }
+    nav.sidebar .logo span { font-size: .75rem; color: #5a5a7a; display: block; margin-top: 4px; }
+    nav.sidebar .section-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: #4a4a6a; padding: 20px 20px 6px; }
+    nav.sidebar ul { list-style: none; padding: 0 8px; }
+    nav.sidebar ul li > a, nav.sidebar ul li.placeholder { display: block; padding: 9px 12px; border-radius: 6px; font-size: .875rem; text-decoration: none; color: #8888aa; transition: background .15s, color .15s; }
+    nav.sidebar ul li > a:hover { background: #1e1e2e; color: #c0c0e0; }
+    nav.sidebar ul li.active > a { background: #1e2a4a; color: #7ab3ff; }
+    nav.sidebar ul li.placeholder { color: #3a3a5a; cursor: default; font-style: italic; }
+    nav.sidebar ul li.placeholder::before { content: '○  '; font-size: .7rem; }
+    nav.sidebar ul:not(.submenu) > li > a::before { content: '●  '; font-size: .7rem; color: #5577aa; }
+    nav.sidebar ul.submenu { display: none; list-style: none; padding: 2px 0 8px 14px; margin: 0; }
+    nav.sidebar ul li.active > ul.submenu { display: block; }
+    nav.sidebar ul.submenu > li > a { display: block; padding: 5px 12px; border-radius: 4px; font-size: .78rem; text-decoration: none; color: #6677aa; transition: background .15s, color .15s; }
+    nav.sidebar ul.submenu > li > a::before { content: '—  '; font-size: .68rem; color: #3a4a6a; }
+    nav.sidebar ul.submenu > li > a:hover { background: #1a1a2a; color: #a0b8e8; }
+
+    main { flex: 1; padding: 60px 80px; max-width: 980px; }
+    .breadcrumb { font-size: .78rem; color: #4a4a6a; margin-bottom: 20px; }
+    .breadcrumb a { color: #5577aa; text-decoration: none; }
+    .breadcrumb a:hover { color: #7ab3ff; }
+    h1 { font-size: 1.9rem; font-weight: 700; color: #e0e0f4; margin-bottom: 10px; }
+    .subtitle { font-size: .95rem; color: #9898b8; margin-bottom: 40px; line-height: 1.5; }
+    h2 { font-size: 1.2rem; font-weight: 600; color: #b0c4e8; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #2a2a3d; }
+    h3 { font-size: .95rem; font-weight: 600; color: #a8b8d4; margin: 28px 0 10px; }
+    h4 { font-size: .85rem; font-weight: 600; color: #8899bb; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+    p { font-size: .9rem; line-height: 1.75; color: #c0c0d8; margin-bottom: 14px; }
+    .note { background: #141a28; border-left: 3px solid #3355aa; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #b0bcd4; line-height: 1.65; }
+    .note strong { color: #7ab3ff; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .warn { background: #1e160e; border-left: 3px solid #aa6633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #c8a870; line-height: 1.65; }
+    .warn strong { color: #e8a050; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .good { background: #0e1e14; border-left: 3px solid #336633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #90c890; line-height: 1.65; }
+    .good strong { color: #70e870; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    pre { margin: 20px 0 28px; border-radius: 8px; border: 1px solid #22223a; overflow-x: auto; }
+    pre code.hljs { font-family: 'JetBrains Mono','Fira Code','Cascadia Code',monospace; font-size: .82rem; line-height: 1.65; padding: 22px 24px; border-radius: 8px; background: #13131e !important; }
+    code:not(.hljs) { background: #1a1a2e; color: #a0b8e8; font-family: 'JetBrains Mono','Fira Code',monospace; font-size: .82rem; padding: 2px 6px; border-radius: 4px; }
+    table.ref { border-collapse: collapse; width: 100%; font-size: .82rem; margin: 16px 0 24px; }
+    table.ref th { background: #1a1a2e; color: #6677aa; font-weight: 600; padding: 8px 14px; border: 1px solid #2a2a3d; text-align: left; }
+    table.ref td { padding: 7px 14px; border: 1px solid #22223a; color: #b0b8cc; vertical-align: top; }
+    table.ref tr:nth-child(even) td { background: #141420; }
+    table.ref td code { font-size: .78rem; }
+    table.ref td.na { color: #3a3a5a; font-style: italic; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Sidebar Navigation ──────────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>DAW Features</h1>
+      <span>C Implementation Reference</span>
+    </div>
+
+    <div class="section-label">MIDI</div>
+    <ul>
+      <li>
+        <a href="midi-sequencer.html">MIDI Sequencer</a>
+        <ul class="submenu">
+          <li><a href="midi-sequencer.html#what-is">What Is a Sequencer?</a></li>
+          <li><a href="midi-sequencer.html#data-structures">Data Structures</a></li>
+          <li><a href="midi-sequencer.html#vlq-encoding">VLQ Encoding</a></li>
+          <li><a href="midi-sequencer.html#song-data">Song Data</a></li>
+          <li><a href="midi-sequencer.html#playback-engine">Playback Engine</a></li>
+          <li><a href="midi-sequencer.html#putting-together">Putting It Together</a></li>
+          <li><a href="midi-sequencer.html#logic-pro-model">Logic Pro: CoreAudio</a></li>
+          <li><a href="midi-sequencer.html#ableton-model">Ableton Live</a></li>
+          <li><a href="midi-sequencer.html#linux-model">Linux: ALSA &amp; JACK</a></li>
+          <li><a href="midi-sequencer.html#rtos-model">RTOS Linux</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32-midi-player.html">STM32: N657X0 Custom PCB</a>
+        <ul class="submenu">
+          <li><a href="stm32-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32-midi-player.html#design-decisions">Design Decisions</a></li>
+          <li><a href="stm32-midi-player.html#hardware">Hardware Design</a></li>
+          <li><a href="stm32-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32-midi-player.html#code-parser">MIDI File Parser</a></li>
+          <li><a href="stm32-midi-player.html#code-sequencer">Sequencer Engine</a></li>
+          <li><a href="stm32-midi-player.html#code-synth">Synthesizer</a></li>
+          <li><a href="stm32-midi-player.html#code-audio">SAI Audio Output</a></li>
+          <li><a href="stm32-midi-player.html#code-transport">Transport Controls</a></li>
+        </ul>
+      </li>
+      <li class="active">
+        <a href="stm32n6570-dk-midi-player.html">STM32: N6570-DK Board</a>
+        <ul class="submenu">
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="#external-hw">External Hardware</a></li>
+          <li><a href="#cubemx">CubeMX Configuration</a></li>
+          <li><a href="#code-codec">CS42L51 Codec Init</a></li>
+          <li><a href="#code-lcd">LCD Transport UI</a></li>
+          <li><a href="#code-audio">Audio Output</a></li>
+          <li><a href="#code-shared">Shared Code</a></li>
+          <li><a href="#code-main">Integration &amp; Main</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">MIDI File Parser</li>
+      <li class="placeholder">MIDI Clock Sync</li>
+    </ul>
+
+    <div class="section-label">Audio Engine</div>
+    <ul>
+      <li class="placeholder">Audio Buffer Management</li>
+      <li class="placeholder">Sample Rate Conversion</li>
+      <li class="placeholder">Plugin Host (VST/AU)</li>
+    </ul>
+
+    <div class="section-label">Mixer</div>
+    <ul>
+      <li class="placeholder">Channel Strip</li>
+      <li class="placeholder">Signal Routing</li>
+      <li class="placeholder">Automation Lanes</li>
+    </ul>
+
+    <div class="section-label">Transport</div>
+    <ul>
+      <li class="placeholder">Playhead &amp; Tempo Map</li>
+      <li class="placeholder">Loop Points</li>
+    </ul>
+  </nav>
+
+  <!-- ── Main Content ────────────────────────────────────────────── -->
+  <main>
+    <div class="breadcrumb">
+      <a href="index.html">DAW Features</a> &rsaquo; MIDI &rsaquo; STM32 MIDI Player &rsaquo; N6570-DK Board
+    </div>
+
+    <h1>STM32N6570-DK MIDI File Player</h1>
+    <p class="subtitle">
+      The same MIDI file read / sequencer / audio pipeline from the
+      <a href="stm32-midi-player.html" style="color:#7ab3ff;">N657X0 Custom PCB study</a>,
+      re-targeted to the STM32N6570-DK Discovery Kit. This page covers
+      everything that is <em>different</em>: the on-board hardware audit,
+      DK-specific pin assignments, CS42L51 codec initialization, and an
+      LCD touchscreen transport UI — plus an assessment of where external
+      hardware provides a measurable upgrade.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 1 — Overview
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="overview">1. Overview</h2>
+
+    <p>
+      The STM32N6570-DK Discovery Kit provides a pre-assembled platform built
+      around the same STM32N657X0H3Q MCU used in the custom-PCB study, with
+      all the supporting hardware already wired and tested. The key hardware
+      assets for this design are:
+    </p>
+
+    <table class="ref">
+      <tr><th>Resource</th><th>On-Board Part / Assignment</th><th>Used For</th></tr>
+      <tr><td>MicroSD card slot</td><td>SDMMC2, pre-wired (PC2/PC3/PC4/PC5/PC0/PE4)</td><td>MIDI file storage</td></tr>
+      <tr><td>Audio codec</td><td>CS42L51 (default) or WM8904, SAI1 + I2C2</td><td>Stereo audio output via 3.5 mm headphone jack</td></tr>
+      <tr><td>5" TFT LCD, 800×480, capacitive touch</td><td>LTDC + I2C touch controller</td><td>Transport controls UI</td></tr>
+      <tr><td>OctoSPI NOR Flash (1 Gbit, 1.8V)</td><td>OCTOSPI1, pre-wired</td><td>Firmware XIP (Execute In Place)</td></tr>
+      <tr><td>User button BP1</td><td>PC13, active HIGH</td><td>Emergency stop / play-pause fallback</td></tr>
+      <tr><td>LD1 (green), LD2 (red)</td><td>PO1, PG10</td><td>Play / Stop status indicators</td></tr>
+      <tr><td>Arduino headers (CN7/CN8/CN11/CN12)</td><td>3.3V I/O, 16× GPIO/ADC</td><td>Optional external PCM5102A DAC upgrade</td></tr>
+    </table>
+
+    <p>
+      Three things distinguish this design from the custom-PCB study:
+    </p>
+    <ul style="margin: 8px 0 18px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.2;">
+      <li><strong>Codec over discrete DAC</strong> — The CS42L51 requires I2C initialization (no tie-down config pins); in exchange it provides a built-in headphone driver, no external coupling capacitors needed, and stereo ADC input for future mic use.</li>
+      <li><strong>LCD touchscreen for transport</strong> — The 5" capacitive touch display replaces the six physical buttons. Touch zones provide PLAY/PAUSE, STOP, PREV, NEXT, LOOP, and a BPM tempo slider. The board's single user button (PC13) remains as a hard play/pause fallback.</li>
+      <li><strong>HSE = 48 MHz</strong> — The DK's oscillator is 48 MHz (not 25 MHz), so all PLL calculations differ from the custom-PCB page.</li>
+    </ul>
+
+    <div class="note">
+      <strong>BSP Source Reference</strong>
+      All pin assignments and codec addresses on this page are confirmed from
+      the STM32N6570-DK BSP source code at
+      <a href="https://github.com/STMicroelectronics/stm32n6570-dk-bsp"
+         target="_blank" style="color:#7ab3ff;">github.com/STMicroelectronics/stm32n6570-dk-bsp</a>.
+      Use the STM32CubeN6 package (≥ v1.1.0) which bundles this BSP.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 2 — Hardware Inventory
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="hardware-inventory">2. On-Board Hardware Inventory</h2>
+
+    <h3>Audio Codec: CS42L51</h3>
+    <p>
+      The DK BSP supports two codecs via conditional compilation: the
+      <strong>CS42L51</strong> (Cirrus Logic, I²C address 0x94) is the default;
+      the WM8904 (Wolfson, I²C address 0x34) is an alternative variant.
+      The physical board revision determines which is installed — check the
+      component silkscreen or UM3300 BOM. Both are excellent for MIDI playback.
+    </p>
+
+    <table class="ref">
+      <tr><th>Signal</th><th>STM32 Pin</th><th>GPIO AF</th><th>Direction</th></tr>
+      <tr><td>SAI1 MCLK</td><td>PG7</td><td>GPIO_AF6_SAI1</td><td>Output (to codec SCK)</td></tr>
+      <tr><td>SAI1 SCK (bit clock)</td><td>PB6</td><td>GPIO_AF6_SAI1</td><td>Output</td></tr>
+      <tr><td>SAI1 FS (word select / LRCK)</td><td>PB0</td><td>GPIO_AF6_SAI1</td><td>Output</td></tr>
+      <tr><td>SAI1_A SD (data out)</td><td>PB7</td><td>GPIO_AF6_SAI1</td><td>Output (to codec)</td></tr>
+      <tr><td>SAI1_B SD (data in)</td><td>PE3</td><td>GPIO_AF6_SAI1</td><td>Input (from codec ADC)</td></tr>
+      <tr><td>Codec NRST (reset)</td><td>PB1</td><td>GPIO_MODE_OUTPUT_PP</td><td>Output (active LOW reset)</td></tr>
+      <tr><td>I2C2 SCL (codec control)</td><td>PD14</td><td>GPIO_AF4_I2C2</td><td>Output</td></tr>
+      <tr><td>I2C2 SDA (codec control)</td><td>PD4</td><td>GPIO_AF4_I2C2</td><td>Bidirectional</td></tr>
+    </table>
+
+    <h3>SDMMC2 (MicroSD Slot)</h3>
+
+    <table class="ref">
+      <tr><th>Signal</th><th>STM32 Pin</th><th>Notes</th></tr>
+      <tr><td>SDMMC2_CK</td><td>PC2</td><td>Clock — 50 MHz max (High Speed)</td></tr>
+      <tr><td>SDMMC2_CMD</td><td>PC3</td><td>Command</td></tr>
+      <tr><td>SDMMC2_D0</td><td>PC4</td><td>Data bit 0</td></tr>
+      <tr><td>SDMMC2_D1</td><td>PC5</td><td>Data bit 1</td></tr>
+      <tr><td>SDMMC2_D2</td><td>PC0</td><td>Data bit 2</td></tr>
+      <tr><td>SDMMC2_D3</td><td>PE4</td><td>Data bit 3</td></tr>
+      <tr><td>Card detect (active LOW)</td><td>PN12</td><td>EXTI12_IRQn; LOW = card inserted</td></tr>
+      <tr><td>SD voltage select (1.8V/3.3V)</td><td>PO5</td><td>Controlled by BSP; tie HIGH for 3.3V operation</td></tr>
+      <tr><td>SD power enable</td><td>PQ7</td><td>Drive HIGH to power the SD slot</td></tr>
+    </table>
+
+    <h3>User Button and LEDs</h3>
+
+    <table class="ref">
+      <tr><th>Component</th><th>Pin</th><th>Logic</th><th>Role in This Design</th></tr>
+      <tr><td>BP1 (user button)</td><td>PC13</td><td>Active HIGH (pressed = 1)</td><td>Play/Pause fallback; also stops all notes on long-press</td></tr>
+      <tr><td>LD1 (green LED)</td><td>PO1</td><td>Active HIGH</td><td>On = playing; blinks 1 Hz = paused</td></tr>
+      <tr><td>LD2 (red LED)</td><td>PG10</td><td>Active HIGH</td><td>On = stopped; off = playing or paused</td></tr>
+    </table>
+
+    <div class="warn">
+      <strong>Only One Hardware Button</strong>
+      The DK provides a single user button (PC13). This design uses the 5-inch
+      LCD touchscreen for all transport controls. The hardware button is kept as
+      a play/pause toggle and an emergency "all notes off" on long press (> 1 s).
+      Do not rely on it as the primary control interface.
+    </div>
+
+    <h3>GPDMA1 Channel Assignments (from DK BSP)</h3>
+
+    <table class="ref">
+      <tr><th>Channel</th><th>Request</th><th>Used By BSP For</th><th>This Design</th></tr>
+      <tr><td>GPDMA1_CH0</td><td>GPDMA1_REQUEST_MDF1</td><td>Digital microphone (DMIC)</td><td class="na">Unused</td></tr>
+      <tr><td>GPDMA1_CH1</td><td>GPDMA1_REQUEST_SAI1_B</td><td>SAI1 Block B RX (codec ADC)</td><td class="na">Unused (no recording)</td></tr>
+      <tr><td>GPDMA1_CH2</td><td>GPDMA1_REQUEST_SAI1_A</td><td>SAI1 Block A TX (codec DAC)</td><td><strong>Audio output circular DMA</strong></td></tr>
+      <tr><td>GPDMA1_CH3</td><td>GPDMA1_REQUEST_SDMMC2</td><td>SD card transfers</td><td><strong>SDMMC2 normal-mode DMA</strong></td></tr>
+    </table>
+
+    <div class="note">
+      <strong>Channel 2 for SAI (differs from Custom PCB page)</strong>
+      The custom-PCB design used GPDMA1_CH1 for SAI. On the DK, the BSP
+      reserves CH0 for DMIC and CH1 for SAI1_B (the input path), so
+      <strong>SAI1_A TX uses GPDMA1_CH2</strong>. Update all DMA handle
+      declarations accordingly when porting code between the two designs.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 3 — External Hardware Recommendation
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="external-hw">3. External Hardware Recommendation</h2>
+
+    <h3>On-Board Codec vs. External PCM5102A DAC</h3>
+
+    <table class="ref">
+      <tr><th>Metric</th><th>CS42L51 (on-board)</th><th>PCM5102A (external, via Arduino header)</th></tr>
+      <tr><td>SNR (A-weighted)</td><td>97 dB</td><td>112 dB</td></tr>
+      <tr><td>THD+N</td><td>–90 dBFS</td><td>–93 dBFS</td></tr>
+      <tr><td>Output</td><td>Headphone driver built-in + 3.5 mm jack on board</td><td>Line-level only (requires external headphone amp)</td></tr>
+      <tr><td>Configuration</td><td>I2C init required (≈ 12 register writes)</td><td>None — configured by hardware pins</td></tr>
+      <tr><td>Additional wiring</td><td>None</td><td>4 wires to Arduino header (SAI2_MCLK/SCK/FS/SD)</td></tr>
+      <tr><td>Voltage</td><td>1.8V / 3.3V (on-board)</td><td>3.3V from Arduino VCC pin</td></tr>
+    </table>
+
+    <p>
+      <strong>Recommendation: use the on-board CS42L51 as the default.</strong>
+      Its 97 dB SNR far exceeds what a 16-voice wavetable synthesizer
+      (approximately 70–80 dB effective dynamic range due to quantisation
+      noise in the synthesis) can produce. The headphone driver and on-board
+      3.5 mm jack require no additional hardware. The 15 dB SNR advantage of
+      the PCM5102A only becomes audible if you switch to high-resolution
+      sample playback (e.g. SF2 soundfont from NOR flash), where the
+      synthesizer output quality approaches the DAC noise floor.
+    </p>
+
+    <div class="good">
+      <strong>When to Add the PCM5102A</strong>
+      Add an external PCM5102A on SAI2 via the Arduino headers if you
+      upgrade the synthesizer to load multi-sample soundfonts from the 128 MB
+      NOR flash. At that point the CS42L51's 97 dB floor becomes the limiting
+      factor in quiet passages. Connect PCM5102A to Arduino header CN8 pins
+      that expose SAI2_MCLK, SAI2_SCK, SAI2_FS, SAI2_SD — verify exact
+      header pin numbers against UM3300 Table 14 before routing.
+    </div>
+
+    <h3>LCD Touchscreen vs. External Button Breakout</h3>
+
+    <p>
+      The DK's 5" 800×480 capacitive touch display replaces the six buttons
+      and potentiometer from the custom-PCB design. This is strictly superior:
+    </p>
+    <ul style="margin: 8px 0 18px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.1;">
+      <li><strong>No extra hardware</strong> — the display is already on the board.</li>
+      <li><strong>Track metadata</strong> — display the MIDI filename, current BPM, and a progress bar.</li>
+      <li><strong>Volume slider</strong> — a touch slider replaces the potentiometer; the ADC pin is freed.</li>
+      <li><strong>Visual feedback</strong> — button state (active/inactive), loop indicator, beat flash region.</li>
+    </ul>
+    <p>
+      The single hardware button (PC13) remains as a physical play/pause
+      fallback when the display is not in use or for accessibility.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 4 — CubeMX Configuration
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="cubemx">4. CubeMX Configuration (DK-Specific)</h2>
+
+    <p>
+      The following tables cover only parameters that differ from or extend the
+      <a href="stm32-midi-player.html#cubemx" style="color:#7ab3ff;">Custom PCB CubeMX section</a>.
+      Use STM32CubeMX 6.13.0+ with the STM32CubeN6 package. Select device
+      <strong>STM32N657X0H3Q</strong> (264-pin VFBGA).
+    </p>
+
+    <h3>System Clock — HSE = 48 MHz</h3>
+
+    <p>
+      The DK uses a 48 MHz oscillator (not 25 MHz). All PLL dividers change.
+    </p>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>HSE frequency</td><td>48 MHz</td><td>On-board X2 oscillator; enable HSE in RCC</td></tr>
+      <tr><td>PLL1 DIVM</td><td>6</td><td>PLL input = 48 / 6 = 8 MHz</td></tr>
+      <tr><td>PLL1 DIVN</td><td>100</td><td>VCO = 8 × 100 = 800 MHz</td></tr>
+      <tr><td>PLL1 DIVP</td><td>1</td><td>SYSCLK = 800 MHz</td></tr>
+      <tr><td>APB1 prescaler</td><td>2</td><td>PCLK1 = 400 MHz (TIM6)</td></tr>
+      <tr><td>APB2 prescaler</td><td>2</td><td>PCLK2 = 400 MHz</td></tr>
+      <tr><td><strong>PLL4 (Audio) — exact 49.152 MHz</strong></td><td></td><td></td></tr>
+      <tr><td>PLL4 DIVM</td><td>25</td><td>PLL input = 48 / 25 = 1.92 MHz</td></tr>
+      <tr><td>PLL4 DIVN</td><td>256</td><td>VCO = 1.92 × 256 = 491.52 MHz</td></tr>
+      <tr><td>PLL4 DIVP</td><td>10</td><td>PLL4 output = 491.52 / 10 = <strong>49.152 MHz exactly</strong></td></tr>
+      <tr><td>SAI1 clock source</td><td>PLL4-P</td><td>Clock Configuration tab → SAI1SEL mux</td></tr>
+      <tr><td>SAI1 MCKDIV</td><td>4</td><td>MCLK = 49.152 / 4 = 12.288 MHz = 48 kHz × 256 ✓</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>PLL4 Input Frequency</strong>
+      PLL4 DIVM=25 gives a 1.92 MHz PLL input. Verify this is above the
+      minimum input frequency for PLL4 in RM0486 Table "PLL characteristics"
+      before finalizing. If it is below the minimum (typically 1 MHz for
+      STM32 PLLs), use the fractional PLL option: DIVM=6, DIVN=61,
+      FRACN=3604, DIVP=10 → ≈ 49.152 MHz with &lt; 0.001% error.
+    </div>
+
+    <h3>OctoSPI1 (Pre-Wired NOR Flash)</h3>
+    <p>
+      The DK's NOR flash is 1 Gbit (128 MB), 1.8V, 200 MHz DTR — identical
+      to the custom-PCB recommendation. The OCTOSPI1 pin assignments are
+      already connected on the board. Configure in CubeMX exactly as described
+      in the custom-PCB page (OctoSPI1 section) — no changes needed.
+    </p>
+
+    <h3>SAI1 (Block A — I2S Master TX to CS42L51)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Master TX (Block A)</td><td></td></tr>
+      <tr><td>Protocol</td><td>Free (manual I2S)</td><td></td></tr>
+      <tr><td>Audio frequency</td><td>48000 Hz</td><td></td></tr>
+      <tr><td>Data size</td><td>16 bits</td><td>CS42L51 accepts 16/18/20/24-bit; 16-bit matches synthesizer output</td></tr>
+      <tr><td>Frame length</td><td>32 bits</td><td>16-bit L + 16-bit R</td></tr>
+      <tr><td>Active frame length (FS)</td><td>16</td><td></td></tr>
+      <tr><td>FS polarity</td><td>FS Active Low</td><td></td></tr>
+      <tr><td>FS definition</td><td>Channel identification</td><td></td></tr>
+      <tr><td>First bit offset</td><td>1</td><td>I2S standard 1-cycle delay</td></tr>
+      <tr><td>Slot count</td><td>2</td><td></td></tr>
+      <tr><td>Slot size</td><td>16 bits</td><td>Match data size</td></tr>
+      <tr><td>Active slots</td><td>0b0011 (slots 0 and 1)</td><td></td></tr>
+      <tr><td>MCLK output</td><td>Enable</td><td>PG7, drives CS42L51 MCLK input</td></tr>
+      <tr><td>MCKDIV</td><td>4</td><td>12.288 MHz MCLK to codec</td></tr>
+      <tr><td>DMA</td><td>GPDMA1 Channel 2, Circular (Linked List)</td><td><strong>Note: CH2 on DK, not CH1</strong></td></tr>
+    </table>
+
+    <h3>I2C2 (Codec Control)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>I2C Master</td><td></td></tr>
+      <tr><td>Clock speed</td><td>100 kHz (Standard Mode)</td><td>CS42L51 maximum I2C rate</td></tr>
+      <tr><td>SCL pin</td><td>PD14 (AF4_I2C2)</td><td>Confirmed from DK BSP</td></tr>
+      <tr><td>SDA pin</td><td>PD4 (AF4_I2C2)</td><td></td></tr>
+      <tr><td>Interrupt</td><td>I2C2_EV_IRQn, I2C2_ER_IRQn</td><td>NVIC priority 7 — codec init is not time-critical</td></tr>
+    </table>
+
+    <h3>SDMMC2 — Additional DK-Specific Settings</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>All pin assignments</td><td>As per Section 2 table</td><td>These are pre-wired on the DK PCB</td></tr>
+      <tr><td>SD power enable (PQ7)</td><td>GPIO output, push-pull, initially HIGH</td><td>Must be driven HIGH before SDMMC transactions; handled in BSP_SD_Init()</td></tr>
+      <tr><td>Voltage select (PO5)</td><td>GPIO output, push-pull, initially HIGH</td><td>HIGH = 3.3V; set LOW for 1.8V UHS-I (optional)</td></tr>
+      <tr><td>Card detect (PN12)</td><td>GPIO input, pull-up, EXTI12 falling edge</td><td>LOW when card inserted (inverted logic); interrupt at NVIC priority 8</td></tr>
+      <tr><td>DMA</td><td>GPDMA1 Channel 3</td><td>Request = GPDMA1_REQUEST_SDMMC2</td></tr>
+    </table>
+
+    <h3>GPIO — DK-Specific Assignments</h3>
+
+    <table class="ref">
+      <tr><th>Pin</th><th>Label</th><th>Mode</th><th>Pull</th><th>Notes</th></tr>
+      <tr><td>PB1</td><td>CODEC_NRST</td><td>Output push-pull</td><td>None</td><td>Drive LOW to reset CS42L51; HIGH during normal operation</td></tr>
+      <tr><td>PC13</td><td>BTN_USER</td><td>Input, EXTI13</td><td>Pull-down (active HIGH button)</td><td>Rising edge interrupt; NVIC priority 8</td></tr>
+      <tr><td>PO1</td><td>LED_PLAY</td><td>Output push-pull</td><td>None</td><td>Green LD1; HIGH = on</td></tr>
+      <tr><td>PG10</td><td>LED_STOP</td><td>Output push-pull</td><td>None</td><td>Red LD2; HIGH = on</td></tr>
+      <tr><td>PN12</td><td>SD_DETECT</td><td>Input, EXTI12</td><td>Pull-up</td><td>Card detect; LOW = inserted</td></tr>
+      <tr><td>PO5</td><td>SD_SEL</td><td>Output push-pull</td><td>None</td><td>Voltage select for SD slot</td></tr>
+      <tr><td>PQ7</td><td>SD_PWR_EN</td><td>Output push-pull</td><td>None</td><td>SD slot power enable</td></tr>
+    </table>
+
+    <h3>LTDC (LCD Display)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Resolution</td><td>800 × 480 (WVGA)</td><td>Native DK LCD resolution</td></tr>
+      <tr><td>Pixel format</td><td>RGB565 (16-bit)</td><td>800 × 480 × 2 = 768 KB per framebuffer — fits in AXISRAM</td></tr>
+      <tr><td>Layers</td><td>1 (Layer 0)</td><td>Single framebuffer sufficient for transport UI</td></tr>
+      <tr><td>Framebuffer address</td><td>0x24000000 (AXISRAM)</td><td>Allocated at link time; use <code>__attribute__((section(".axisram")))</code></td></tr>
+      <tr><td>Clock source</td><td>PLL2 or PLL3 → LTDC clock</td><td>Configure in CubeMX clock tree to achieve pixel clock ≈ 33 MHz for 800×480 @ 60 Hz</td></tr>
+      <tr><td>HSYNC width</td><td>10 cycles</td><td>Refer to UM3300 LCD timing table for exact values</td></tr>
+      <tr><td>VSYNC width</td><td>2 lines</td><td></td></tr>
+      <tr><td>HBP / HFP</td><td>20 / 20 cycles</td><td>Adjust to match LCD datasheet timing</td></tr>
+      <tr><td>VBP / VFP</td><td>14 / 4 lines</td><td></td></tr>
+    </table>
+
+    <h3>Touch Controller (I2C)</h3>
+    <p>
+      The DK's capacitive touch panel connects to the STM32 via a second I2C
+      bus. Use <code>BSP_TS_Init(800, 480)</code> and
+      <code>BSP_TS_GetState(&amp;ts_state)</code> from the DK BSP — these
+      abstract the underlying touch IC (typically GT911 on this board) and
+      return up to 5 simultaneous touch point coordinates.
+    </p>
+
+    <h3>TIM6 — MIDI Tempo Tick (Unchanged)</h3>
+    <p>
+      Identical to the custom-PCB design: prescaler = 799 (1 µs resolution),
+      ARR updated dynamically per tempo, NVIC priority 5.
+    </p>
+
+    <h3>NVIC Priority Table (DK)</h3>
+
+    <table class="ref">
+      <tr><th>Interrupt</th><th>Priority</th><th>Notes</th></tr>
+      <tr><td>GPDMA1_CH2 (SAI1_A audio DMA)</td><td>2</td><td>Highest — audio must never glitch</td></tr>
+      <tr><td>SAI1_IRQn (error)</td><td>3</td><td>Error handler only</td></tr>
+      <tr><td>TIM6_DAC_IRQn (sequencer tick)</td><td>5</td><td>Calls xTaskNotifyFromISR — must be ≥ configLIBRARY_MAX_SYSCALL = 5</td></tr>
+      <tr><td>GPDMA1_CH3 (SDMMC2)</td><td>5</td><td></td></tr>
+      <tr><td>SDMMC2_IRQn</td><td>5</td><td></td></tr>
+      <tr><td>EXTI12_IRQn (SD card detect)</td><td>7</td><td></td></tr>
+      <tr><td>EXTI13_IRQn (BP1 button)</td><td>8</td><td>Calls xTaskNotifyFromISR</td></tr>
+      <tr><td>I2C2_EV_IRQn / I2C2_ER_IRQn</td><td>7</td><td>Codec init + touch controller</td></tr>
+      <tr><td>LTDC_IRQn</td><td>10</td><td>Line interrupt for framebuffer sync (optional)</td></tr>
+      <tr><td>SysTick / PendSV</td><td>15</td><td>FreeRTOS — always lowest</td></tr>
+    </table>
+
+    <h3>FreeRTOS Tasks (DK)</h3>
+
+    <table class="ref">
+      <tr><th>Task</th><th>Stack</th><th>Priority</th><th>What Changed vs. Custom PCB</th></tr>
+      <tr><td>AudioTask</td><td>2048 words</td><td>osPriorityRealtime (7)</td><td>Identical — refills GPDMA2 audio buffer</td></tr>
+      <tr><td>SequencerTask</td><td>1024 words</td><td>osPriorityHigh (6)</td><td>Identical</td></tr>
+      <tr><td>FileTask</td><td>2048 words</td><td>osPriorityNormal (4)</td><td>Identical</td></tr>
+      <tr><td>UITask</td><td>4096 words</td><td>osPriorityLow (2)</td><td><strong>Larger stack</strong> — LCD draw operations use more stack space; no ADC or encoder polling; adds BSP_TS_GetState() touch polling</td></tr>
+    </table>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 5 — CS42L51 Codec Initialization
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-codec">5. CS42L51 Codec Initialization</h2>
+
+    <p>
+      The CS42L51 must be configured over I2C before SAI audio can pass through
+      it. The sequence is: hardware reset → identity read → power-down for
+      configuration → write interface/clocking/output registers → power-up.
+      All register writes go to 8-bit addresses at I2C address 0x94 (write) /
+      0x95 (read) — the 8-bit form of the 7-bit address 0x4A.
+    </p>
+
+<pre><code class="language-c">/*
+ * cs42l51_init.c
+ *
+ * Initializes the CS42L51 audio codec on the STM32N6570-DK for
+ * I2S DAC-only operation (playback, no recording).
+ *
+ * Hardware connections (confirmed from DK BSP):
+ *   I2C2 SCL = PD14, SDA = PD4
+ *   NRST     = PB1 (active LOW)
+ *   SAI1_A   = master TX (MCLK=PG7, SCK=PB6, FS=PB0, SD=PB7)
+ *
+ * The CS42L51 supports two I2S interface modes:
+ *   "I2S, up to 24-bit" — standard MSB-delayed format (what we use)
+ *   "Left-justified"    — MSB-aligned format
+ *
+ * Register map (key registers used here):
+ *   0x01  POWER_CTL1  — power down / up sub-blocks
+ *   0x02  MIC_POWER   — microphone power (we power it down)
+ *   0x03  INTF_CTL    — I2S word length, master/slave
+ *   0x04  MIC_CTL     — mic/line select (unused for DAC-only)
+ *   0x05  ADC_CTL     — ADC configuration (powered down)
+ *   0x06  ADC_INPUT   — ADC input level
+ *   0x08  DAC_OUTPUT  — DAC output routing (enable headphone)
+ *   0x09  DAC_CTL     — DAC control, de-emphasis
+ *   0x0A  ALCA_CTL    — ALC channel A
+ *   0x0B  ALCB_CTL    — ALC channel B
+ *   0x0C  ADCA_ATT    — ADC A attenuator
+ *   0x0D  ADCB_ATT    — ADC B attenuator
+ *   0x0E  ADCA_VOL    — ADC A volume
+ *   0x0F  ADCB_VOL    — ADC B volume
+ *   0x10  PCMA_VOL    — PCM channel A volume (digital input level)
+ *   0x11  PCMB_VOL    — PCM channel B volume
+ *   0x12  BEEP_FREQ   — beep generator (unused)
+ *   0x13  BEEP_ON_T   — beep on time (unused)
+ *   0x14  BEEP_VOL    — beep volume (unused)
+ *   0x15  BEEP_CONF   — beep config (unused)
+ *   0x16  TONE_CTL    — bass/treble tone control
+ *   0x17  MASTER_VOL  — master volume A
+ *   0x18  MASTER_VOL2 — master volume B
+ *   0x19  HEADPHONE_A — headphone channel A volume
+ *   0x1A  HEADPHONE_B — headphone channel B volume
+ *   0x1B  STATUS      — read-only status register
+ */
+
+#include "cs42l51_init.h"
+#include "stm32n6xx_hal.h"
+
+#define CS42L51_I2C_ADDR_WRITE  0x94U   /* 7-bit 0x4A << 1 | 0 (write) */
+#define CS42L51_I2C_ADDR_READ   0x95U   /* 7-bit 0x4A << 1 | 1 (read)  */
+#define CS42L51_ID_EXPECTED     0xD8U   /* bits [7:3] = 0x1B, rev bits variable */
+
+extern I2C_HandleTypeDef hi2c2;
+
+/* ── Low-level I2C register write ────────────────────────────────── */
+static HAL_StatusTypeDef cs42l51_write(uint8_t reg, uint8_t val)
+{
+    uint8_t buf[2] = { reg, val };
+    return HAL_I2C_Master_Transmit(&hi2c2, CS42L51_I2C_ADDR_WRITE,
+                                   buf, 2, HAL_MAX_DELAY);
+}
+
+/* ── Low-level I2C register read ─────────────────────────────────── */
+static uint8_t cs42l51_read(uint8_t reg)
+{
+    uint8_t val = 0;
+    HAL_I2C_Master_Transmit(&hi2c2, CS42L51_I2C_ADDR_WRITE,
+                             &reg, 1, HAL_MAX_DELAY);
+    HAL_I2C_Master_Receive(&hi2c2, CS42L51_I2C_ADDR_READ,
+                            &val, 1, HAL_MAX_DELAY);
+    return val;
+}
+
+/*
+ * ── Hardware reset sequence ──────────────────────────────────────────────────
+ *
+ * PB1 = NRST (active LOW).
+ * Sequence: HIGH → 1 ms → LOW → 1 ms → HIGH → 5 ms stabilize
+ * The CS42L51 needs the stabilization delay before I2C is accessible.
+ */
+static void cs42l51_hw_reset(void)
+{
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET);   /* de-assert reset */
+    HAL_Delay(1);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_RESET); /* assert reset */
+    HAL_Delay(1);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET);   /* de-assert */
+    HAL_Delay(5);                                          /* stabilize */
+}
+
+/*
+ * ── Full initialization for DAC-only I2S playback ───────────────────────────
+ *
+ * Configuration goal:
+ *   - SAI1_A is I2S master (provides MCLK, SCK, FS to the codec)
+ *   - CS42L51 is I2S slave
+ *   - 48 kHz / 16-bit stereo / auto-detect clock
+ *   - Headphone output enabled, line output disabled (no external amp needed)
+ *   - ADC and microphone paths powered down (DAC only)
+ *   - PCM input volume at 0 dB
+ *   - Headphone volume at 0 dB (adjustable at runtime)
+ *
+ * Returns HAL_OK on success; HAL_ERROR if codec ID does not match.
+ */
+HAL_StatusTypeDef CS42L51_Init(void)
+{
+    cs42l51_hw_reset();
+
+    /* ── Verify chip identity ────────────────────────────────────── */
+    uint8_t chip_id = cs42l51_read(0x01);
+    if ((chip_id & 0xF8) != 0xD8) {
+        /*
+         * Chip ID register 0x01 [7:3] should be 0x1B (= 0xD8 >> 3 = 0x1B).
+         * If this fails, check I2C address, pull-ups, and PB1 NRST wiring.
+         */
+        return HAL_ERROR;
+    }
+
+    /* ── Step 1: Power everything down for safe configuration ────── */
+    cs42l51_write(0x02,
+        (1 << 7) |   /* PDN_ADCA: power down ADC A                    */
+        (1 << 6) |   /* PDN_ADCB: power down ADC B                    */
+        (1 << 5) |   /* PDN_PGAA: power down PGA A                    */
+        (1 << 4) |   /* PDN_PGAB: power down PGA B                    */
+        (1 << 3) |   /* PDN_MICA: power down mic bias A                */
+        (1 << 2) |   /* PDN_MICB: power down mic bias B                */
+        (1 << 0));   /* PDN: global power down (safe to write regs now)*/
+
+    /* ── Step 2: Interface control — I2S slave, 16-bit ──────────── */
+    cs42l51_write(0x04,
+        (0 << 7) |   /* Slave mode (SAI1 is master, codec is slave)    */
+        (0 << 6) |   /* SCLK polarity: normal                          */
+        (0 << 5) |   /* DAC interface: I2S (not left-justified)         */
+        (0 << 4) |   /* mic interface: I2S (unused)                    */
+        (0 << 3) |   /* ADC I2S serial clock frequency: MCLK/64        */
+        (0 << 0));   /* DAC I2S serial clock: MCLK/64                  */
+    /*
+     * At 48 kHz with MCLK = 12.288 MHz:
+     * BCLK = 12.288 / 4  = 3.072 MHz  (but 16-bit frame = 32 BCLK/frame)
+     *        12.288 / 256 = 48 kHz fs ✓
+     * The codec auto-detects the ratio from MCLK and fs inputs.
+     */
+
+    /* ── Step 3: MIC control — line input, not mic ───────────────── */
+    cs42l51_write(0x05, 0x00);   /* AIN1A/AIN1B as line inputs (unused) */
+
+    /* ── Step 4: ADC control — power down, signal select ─────────── */
+    cs42l51_write(0x06, 0x00);   /* ADC powered down (Step 1 PDN bits cover this) */
+
+    /* ── Step 5: DAC output control ──────────────────────────────── */
+    cs42l51_write(0x08,
+        (1 << 6) |   /* HP_A_MUTE: de-mute headphone channel A         */
+        (1 << 5) |   /* HP_B_MUTE: de-mute headphone channel B         */
+        (0 << 4) |   /* LINEOUT_A: disable line output A (use headphone)*/
+        (0 << 3) |   /* LINEOUT_B: disable line output B                */
+        (1 << 1) |   /* DAC_A signal to headphone A                    */
+        (1 << 0));   /* DAC_B signal to headphone B                    */
+
+    /* ── Step 6: DAC control — de-emphasis off ───────────────────── */
+    cs42l51_write(0x09,
+        (0 << 2) |   /* de-emphasis: off (flat response)               */
+        (0 << 1) |   /* data_sel: use PCM serial port input             */
+        (0 << 0));   /* dac_sngvol: separate volume per channel         */
+
+    /* ── Step 7: PCM channel volumes — 0 dB ─────────────────────── */
+    cs42l51_write(0x10, 0x00);   /* PCM channel A: 0 dB (range: +12 to -102.5 dB) */
+    cs42l51_write(0x11, 0x00);   /* PCM channel B: 0 dB                            */
+
+    /* ── Step 8: Master volume — 0 dB ───────────────────────────── */
+    cs42l51_write(0x17, 0x00);   /* Master volume A: 0 dB */
+    cs42l51_write(0x18, 0x00);   /* Master volume B: 0 dB */
+
+    /* ── Step 9: Headphone volume — 0 dB ────────────────────────── */
+    cs42l51_write(0x19, 0x00);   /* HP A: 0 dB (range +12 to -102 dB, 0.5 dB/step) */
+    cs42l51_write(0x1A, 0x00);   /* HP B: 0 dB                                      */
+
+    /* ── Step 10: Tone control — flat ───────────────────────────── */
+    cs42l51_write(0x16, 0x0F);   /* Tone bypass (flat response, no bass/treble)     */
+
+    /* ── Step 11: Power up — PDN=0, enable DAC and HP amp ────────── */
+    cs42l51_write(0x02,
+        (1 << 7) |   /* PDN_ADCA: keep ADC powered down                 */
+        (1 << 6) |   /* PDN_ADCB: keep ADC powered down                 */
+        (1 << 5) |   /* PDN_PGAA: keep PGA powered down                 */
+        (1 << 4) |   /* PDN_PGAB: keep PGA powered down                 */
+        (1 << 3) |   /* PDN_MICA: keep mic bias off                      */
+        (1 << 2) |   /* PDN_MICB: keep mic bias off                      */
+        (0 << 0));   /* PDN=0: power up DAC and headphone amp            */
+
+    HAL_Delay(50);  /* wait for DAC and HP amp to stabilize (~50 ms spec) */
+
+    return HAL_OK;
+}
+
+/*
+ * ── Runtime volume control ────────────────────────────────────────────────── *
+ *
+ * Sets headphone output volume. The CS42L51 HP volume register uses:
+ *   0x00 = 0 dB (max), 0x18 = –12 dB, 0x64 = –50 dB, 0x80 = mute
+ *   Each step = 0.5 dB attenuation.
+ *
+ * This function accepts a linear 0–255 value (from LCD slider or BSP)
+ * and converts it to the codec's logarithmic register value.
+ *
+ * Parameters:
+ *   volume_linear  0 = minimum (mute), 255 = 0 dB (maximum)
+ */
+void CS42L51_SetVolume(uint8_t volume_linear)
+{
+    /*
+     * Map linear 0–255 → codec register 0x80 (mute) down to 0x00 (0 dB).
+     * Linear-to-dB: dB = 20 × log10(v/255)
+     * Codec step:   reg = (int)(-dB / 0.5)   [0x00 = 0 dB, 0x01 = -0.5 dB …]
+     *
+     * Simplified integer approximation for embedded use:
+     *   reg = (255 - volume) / 2    (maps 255→0, 0→127.5, capped at 0x80 for mute)
+     */
+    uint8_t reg_val;
+    if (volume_linear == 0) {
+        reg_val = 0x80;  /* mute */
+    } else {
+        reg_val = (uint8_t)((255U - volume_linear) >> 1);
+    }
+    cs42l51_write(0x19, reg_val);  /* headphone A */
+    cs42l51_write(0x1A, reg_val);  /* headphone B */
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 6 — LCD Touchscreen Transport UI
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-lcd">6. LCD Touchscreen Transport UI</h2>
+
+    <p>
+      The 5" 800×480 display replaces all six physical buttons and the volume
+      potentiometer from the custom-PCB design. The UI is drawn directly to a
+      framebuffer in AXISRAM using the DK BSP's LCD drawing functions. Touch
+      coordinates from <code>BSP_TS_GetState()</code> are mapped to rectangular
+      hit-test zones.
+    </p>
+
+<pre><code class="language-c">/*
+ * lcd_ui.c
+ *
+ * Transport UI on the STM32N6570-DK 800×480 LCD.
+ *
+ * Layout (pixels):
+ *
+ *  ┌────────────────────────────────────────────────────────────────┐
+ *  │  Track: "mysong.mid"          BPM: 120            [LOOP]      │  ← status bar (y 0-59)
+ *  ├────────────────────────────────────────────────────────────────┤
+ *  │                                                                │
+ *  │  ████████████████████████████░░░░░░░░░░░░░░░░░░░░░  Progress  │  ← progress bar (y 70-100)
+ *  │                                                                │
+ *  ├────────────────────────────────────────────────────────────────┤
+ *  │  [◄◄ PREV]  [■ STOP]  [▶ PLAY/PAUSE]  [NEXT ►►]              │  ← transport buttons (y 130-230)
+ *  ├────────────────────────────────────────────────────────────────┤
+ *  │  Volume: ────────────────●───────────────────────  75%        │  ← volume slider (y 270-330)
+ *  │  Tempo:  ─────●────────────────────────────────── 120 BPM     │  ← tempo slider  (y 360-420)
+ *  └────────────────────────────────────────────────────────────────┘
+ */
+
+#include "lcd_ui.h"
+#include "stm32n6570_discovery_lcd.h"   /* BSP LCD functions  */
+#include "stm32n6570_discovery_ts.h"    /* BSP touch functions */
+#include "sequencer.h"
+#include "cs42l51_init.h"
+
+/* ── Colour palette (RGB565) ─────────────────────────────────────── */
+#define COL_BACKGROUND   0x1082U   /* dark blue-grey                  */
+#define COL_PANEL        0x2104U   /* slightly lighter panel          */
+#define COL_ACCENT       0x04FFU   /* bright cyan (active/highlight)  */
+#define COL_TEXT         0xFFFFU   /* white                           */
+#define COL_DIM          0x7BEFU   /* grey (inactive)                 */
+#define COL_RED          0xF800U   /* stop button                     */
+#define COL_GREEN        0x07E0U   /* play button                     */
+#define COL_AMBER        0xFD20U   /* loop indicator / beat flash     */
+#define COL_PROGRESS_BG  0x3186U   /* unfilled progress bar           */
+#define COL_PROGRESS_FG  0x04FFU   /* filled progress bar             */
+
+/* ── Touch zone definitions ──────────────────────────────────────── */
+typedef struct { uint16_t x, y, w, h; const char *label; } Zone;
+
+static const Zone ZONE_PREV    = {  20, 130, 170, 100, "PREV"  };
+static const Zone ZONE_STOP    = { 210, 130, 170, 100, "STOP"  };
+static const Zone ZONE_PLAY    = { 400, 130, 200, 100, "PLAY"  };  /* widest — primary control */
+static const Zone ZONE_NEXT    = { 620, 130, 160, 100, "NEXT"  };
+static const Zone ZONE_LOOP    = { 650,   8, 130,  44, "LOOP"  };  /* top-right status bar */
+
+/* Slider zones — touch x position within zone maps to value */
+static const Zone ZONE_VOL     = {  60, 280, 640,  40, "VOL"   };
+static const Zone ZONE_TEMPO   = {  60, 370, 640,  40, "BPM"   };
+
+/* ── UI state ────────────────────────────────────────────────────── */
+static bool     g_loop_active  = false;
+static uint8_t  g_volume       = 180;    /* 0-255                      */
+static uint32_t g_bpm          = 120;
+static char     g_track_name[48] = "No file";
+static uint32_t g_total_ticks  = 0;
+static bool     g_beat_flash   = false;  /* toggled by SequencerTask on quarter note */
+
+/* ── Draw a filled rectangle (thin wrapper over BSP) ────────────── */
+static void fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t col)
+{
+    BSP_LCD_FillRect(0, x, y, w, h, col);
+}
+
+/* ── Draw text (BSP provides basic string rendering) ─────────────── */
+static void draw_text(uint16_t x, uint16_t y, const char *str, uint16_t col)
+{
+    BSP_LCD_SetTextColor(0, col);
+    BSP_LCD_DisplayStringAt(0, x, y, (uint8_t *)str, LEFT_MODE);
+}
+
+/* ── Draw a transport button with label ──────────────────────────── */
+static void draw_button(const Zone *z, bool active, uint16_t col_active, uint16_t col_idle)
+{
+    uint16_t bg = active ? col_active : col_idle;
+    fill_rect(z->x, z->y, z->w, z->h, bg);
+    /* Draw 2px border */
+    fill_rect(z->x,         z->y,         z->w, 2,    COL_ACCENT);
+    fill_rect(z->x,         z->y+z->h-2,  z->w, 2,    COL_ACCENT);
+    fill_rect(z->x,         z->y,         2,    z->h, COL_ACCENT);
+    fill_rect(z->x+z->w-2,  z->y,         2,    z->h, COL_ACCENT);
+    /* Centred label — approximate centering */
+    draw_text(z->x + z->w/2 - 20, z->y + z->h/2 - 8, z->label,
+              active ? COL_BACKGROUND : COL_TEXT);
+}
+
+/* ── Draw horizontal slider ──────────────────────────────────────── */
+static void draw_slider(const Zone *z, uint32_t val, uint32_t max_val, const char *label)
+{
+    fill_rect(z->x, z->y, z->w, z->h, COL_PANEL);
+    uint16_t fill_w = (uint16_t)((uint32_t)z->w * val / max_val);
+    fill_rect(z->x, z->y, fill_w, z->h, COL_PROGRESS_FG);
+    /* track line */
+    fill_rect(z->x, z->y + z->h/2 - 1, z->w, 2, COL_DIM);
+    /* thumb circle (drawn as small square) */
+    uint16_t thumb_x = z->x + fill_w - 6;
+    if (thumb_x < z->x) thumb_x = z->x;
+    fill_rect(thumb_x, z->y + z->h/2 - 8, 12, 16, COL_TEXT);
+    (void)label;
+}
+
+/*
+ * ── Full UI redraw ────────────────────────────────────────────────────────── *
+ *
+ * Called by UITask at 20 Hz (every 50 ms).
+ * Redraws the entire screen — sufficient for non-animated transport UI.
+ * For smoother updates, dirty-rectangle tracking could be added.
+ */
+void LCD_UI_Draw(TransportState state, uint32_t current_tick)
+{
+    /* Background */
+    fill_rect(0, 0, 800, 480, COL_BACKGROUND);
+
+    /* ── Status bar ─────────────────────────────────────────────── */
+    fill_rect(0, 0, 800, 60, COL_PANEL);
+    draw_text(12, 18, "Track:", COL_DIM);
+    draw_text(80, 18, g_track_name, COL_TEXT);
+
+    /* BPM display */
+    char bpm_str[16];
+    snprintf(bpm_str, sizeof(bpm_str), "BPM: %lu", g_bpm);
+    draw_text(480, 18, bpm_str, COL_ACCENT);
+
+    /* Loop toggle button in status bar */
+    draw_button(&ZONE_LOOP, g_loop_active, COL_AMBER, COL_PANEL);
+
+    /* ── Progress bar ───────────────────────────────────────────── */
+    fill_rect(20, 70, 760, 30, COL_PROGRESS_BG);
+    if (g_total_ticks > 0) {
+        uint32_t filled = (uint32_t)((uint64_t)760 * current_tick / g_total_ticks);
+        if (filled > 760) filled = 760;
+        fill_rect(20, 70, (uint16_t)filled, 30, COL_PROGRESS_FG);
+    }
+
+    /* ── Transport buttons ──────────────────────────────────────── */
+    bool playing = (state == TRANSPORT_PLAYING);
+    bool stopped = (state == TRANSPORT_STOPPED);
+
+    draw_button(&ZONE_PREV, false, COL_PANEL, COL_PANEL);
+    draw_button(&ZONE_STOP, stopped, COL_RED,   COL_PANEL);
+    draw_button(&ZONE_PLAY, playing, COL_GREEN, COL_PANEL);
+    draw_button(&ZONE_NEXT, false, COL_PANEL, COL_PANEL);
+
+    /* Change PLAY label to PAUSE when playing */
+    if (playing) {
+        draw_text(ZONE_PLAY.x + ZONE_PLAY.w/2 - 24, ZONE_PLAY.y + ZONE_PLAY.h/2 - 8,
+                  "PAUSE", COL_BACKGROUND);
+    }
+
+    /* Beat flash indicator — quarter-note LED equivalent on screen */
+    if (g_beat_flash) {
+        fill_rect(740, 140, 40, 40, COL_AMBER);
+    }
+
+    /* ── Volume slider ──────────────────────────────────────────── */
+    draw_text(12, 265, "VOL", COL_DIM);
+    draw_slider(&ZONE_VOL, g_volume, 255, "VOL");
+    char vol_str[8];
+    snprintf(vol_str, sizeof(vol_str), "%d%%", (int)(g_volume * 100 / 255));
+    draw_text(720, 265, vol_str, COL_TEXT);
+
+    /* ── Tempo slider ───────────────────────────────────────────── */
+    draw_text(12, 355, "BPM", COL_DIM);
+    draw_slider(&ZONE_TEMPO, g_bpm - 20, 280, "BPM");  /* 20–300 BPM range */
+    draw_text(720, 355, bpm_str, COL_TEXT);
+
+    BSP_LCD_Refresh(0);  /* commit framebuffer to display */
+}
+
+/*
+ * ── Hit-test a touch point against all zones ─────────────────────────────── */
+static bool hit(const Zone *z, uint16_t tx, uint16_t ty)
+{
+    return tx >= z->x && tx < z->x + z->w &&
+           ty >= z->y && ty < z->y + z->h;
+}
+
+/*
+ * ── Process one touch sample ──────────────────────────────────────────────── *
+ *
+ * Called from UITask after BSP_TS_GetState() returns a valid touch.
+ * Returns a bitmask of triggered transport events.
+ *
+ * Parameters:
+ *   tx, ty       Touch point coordinates (0-799, 0-479)
+ */
+uint32_t LCD_UI_ProcessTouch(uint16_t tx, uint16_t ty)
+{
+    uint32_t events = 0;
+
+    if (hit(&ZONE_PLAY,  tx, ty)) events |= EVT_PLAY_PAUSE;
+    if (hit(&ZONE_STOP,  tx, ty)) events |= EVT_STOP;
+    if (hit(&ZONE_PREV,  tx, ty)) events |= EVT_PREV;
+    if (hit(&ZONE_NEXT,  tx, ty)) events |= EVT_NEXT;
+    if (hit(&ZONE_LOOP,  tx, ty)) {
+        g_loop_active = !g_loop_active;
+        Sequencer_SetLoop(g_loop_active);
+    }
+
+    /* Volume slider — map touch x to 0-255 */
+    if (hit(&ZONE_VOL, tx, ty)) {
+        uint32_t new_vol = (uint32_t)(tx - ZONE_VOL.x) * 255 / ZONE_VOL.w;
+        g_volume = (uint8_t)(new_vol > 255 ? 255 : new_vol);
+        CS42L51_SetVolume(g_volume);
+    }
+
+    /* Tempo slider — map touch x to 20-300 BPM */
+    if (hit(&ZONE_TEMPO, tx, ty)) {
+        uint32_t new_bpm = 20 + (uint32_t)(tx - ZONE_TEMPO.x) * 280 / ZONE_TEMPO.w;
+        if (new_bpm < 20)  new_bpm = 20;
+        if (new_bpm > 300) new_bpm = 300;
+        g_bpm = new_bpm;
+        Sequencer_SetTempo(new_bpm);
+    }
+
+    return events;
+}
+
+/* ── Public setters called from other tasks ──────────────────────── */
+void LCD_UI_SetTrackName(const char *name) { strncpy(g_track_name, name, 47); }
+void LCD_UI_SetTotalTicks(uint32_t ticks)  { g_total_ticks = ticks; }
+void LCD_UI_SetBeatFlash(bool on)          { g_beat_flash = on; }
+void LCD_UI_SetBPM(uint32_t bpm)           { g_bpm = bpm; }
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 7 — Audio Output (SAI1 + CS42L51)
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-audio">7. Audio Output: SAI1 + CS42L51</h2>
+
+    <p>
+      The DMA double-buffer pattern is identical to the custom-PCB page, with
+      two changes: the GPDMA channel is 2 (not 1), and the audio buffer holds
+      16-bit stereo samples (not 32-bit), matching the CS42L51's configuration.
+    </p>
+
+<pre><code class="language-c">/*
+ * audio_output_dk.c
+ *
+ * SAI1 Block A + GPDMA1 Channel 2 circular mode.
+ * Drives CS42L51 codec (already initialized via CS42L51_Init()).
+ *
+ * Key difference from custom-PCB design:
+ *   - GPDMA1_CH2 (not CH1) per DK BSP channel assignment
+ *   - 16-bit samples (int16_t stereo interleaved, not int32_t)
+ *     because SAI1 is configured for 16-bit data size on DK
+ *   - Synthesizer Synth_Render() output is clipped to int16_t range
+ *     before writing to the buffer
+ *
+ * Buffer layout: int16_t g_audio_buf[TOTAL_SAMPLES]
+ *   TOTAL_SAMPLES = HALF_FRAMES × 2 channels × 2 halves
+ */
+
+#include "audio_output_dk.h"
+#include "synth.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "semphr.h"
+
+#define HALF_FRAMES     256
+#define TOTAL_SAMPLES   (HALF_FRAMES * 2 * 2)    /* ×2 ch, ×2 halves */
+
+__attribute__((section(".axisram")))
+static int16_t g_audio_buf[TOTAL_SAMPLES];
+
+static SemaphoreHandle_t g_audio_sem;
+static volatile uint8_t  g_fill_half;
+
+/*
+ * ── DMA callbacks ────────────────────────────────────────────────────────────
+ * Same pattern as custom-PCB page; GPDMA1_CH2 generates these via HAL.
+ */
+void HAL_SAI_TxHalfCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    if (hsai->Instance == SAI1_Block_A) {
+        BaseType_t woken = pdFALSE;
+        g_fill_half = 0;
+        xSemaphoreGiveFromISR(g_audio_sem, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+void HAL_SAI_TxCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    if (hsai->Instance == SAI1_Block_A) {
+        BaseType_t woken = pdFALSE;
+        g_fill_half = 1;
+        xSemaphoreGiveFromISR(g_audio_sem, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+/*
+ * ── AudioTask ──────────────────────────────────────────────────────────────── *
+ *
+ * Woken by DMA callbacks. Calls Synth_Render() which produces int32_t samples,
+ * then clips and converts to int16_t for the 16-bit SAI configuration.
+ */
+void AudioTask(void *arg)
+{
+    (void)arg;
+    g_audio_sem = xSemaphoreCreateBinary();
+    memset(g_audio_buf, 0, sizeof(g_audio_buf));
+
+    /* Start DMA — HAL_SAI_Transmit_DMA passes buffer as uint8_t* with
+     * size in 16-bit half-words (TOTAL_SAMPLES × 2 bytes each) */
+    HAL_SAI_Transmit_DMA(&hsai_BlockA1,
+                          (uint8_t *)g_audio_buf,
+                          TOTAL_SAMPLES);
+
+    /* Temporary render buffer — Synth_Render outputs int32_t */
+    static int32_t render_buf[HALF_FRAMES * 2];
+
+    for (;;) {
+        xSemaphoreTake(g_audio_sem, portMAX_DELAY);
+
+        int16_t *fill_ptr = g_audio_buf + (g_fill_half * HALF_FRAMES * 2);
+
+        /* Render HALF_FRAMES stereo frames into int32_t buffer */
+        Synth_Render(render_buf, HALF_FRAMES);
+
+        /*
+         * Clip int32_t samples to int16_t range and copy to DMA buffer.
+         * The synth output is already bounded (voice count × FIXED_ONE),
+         * but clamping prevents any unexpected overflow from corrupting audio.
+         */
+        for (uint32_t i = 0; i < HALF_FRAMES * 2; i++) {
+            int32_t s = render_buf[i];
+            if (s >  32767) s =  32767;
+            if (s < -32768) s = -32768;
+            fill_ptr[i] = (int16_t)s;
+        }
+    }
+}
+
+void AudioOutput_DK_Init(void)
+{
+    Synth_Init();
+    xTaskCreate(AudioTask, "AudioTask", 2048, NULL,
+                configMAX_PRIORITIES - 1, NULL);
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 8 — Shared Code (Parser, Sequencer, Synth)
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-shared">8. Shared Code — Parser, Sequencer, Synthesizer</h2>
+
+    <p>
+      The MIDI file parser, sequencer engine, and wavetable synthesizer are
+      <strong>identical</strong> to the custom-PCB implementation. They are
+      hardware-agnostic: the parser reads from a FIL handle (FATFS), the
+      sequencer dispatches to Synth_NoteOn/Off, and the synthesizer writes
+      to a plain int32_t buffer. Copy the following files unchanged from the
+      custom-PCB project:
+    </p>
+
+    <table class="ref">
+      <tr><th>File</th><th>Description</th><th>Changes for DK</th></tr>
+      <tr><td><code>midi_parser.c / .h</code></td><td>SMF format 0/1 parser, VLQ, running status, tempo meta-event, track merge + sort</td><td>None</td></tr>
+      <tr><td><code>sequencer.c / .h</code></td><td>TIM6 ISR → FreeRTOS task notification → tick advance → event dispatch</td><td>None — TIM6 config is identical</td></tr>
+      <tr><td><code>synth.c / .h</code></td><td>16-voice wavetable, ADSR, Q15 fixed-point, voice stealing</td><td>None — renders to int32_t buffer; DK audio task clips to int16_t</td></tr>
+    </table>
+
+    <p>
+      See the <a href="stm32-midi-player.html" style="color:#7ab3ff;">STM32N657X0 Custom PCB page</a>
+      for fully annotated source code for each of these files.
+    </p>
+
+    <h3>SD Card Power Sequence (DK Addition)</h3>
+    <p>
+      The DK requires two GPIO lines to be driven before SDMMC2 can be used —
+      the power enable and voltage select pins. Add this to <code>FileTask</code>
+      before calling <code>f_mount()</code>:
+    </p>
+
+<pre><code class="language-c">/*
+ * SD card power-up sequence for STM32N6570-DK.
+ *
+ * PQ7 (SD_PWR_EN) must be HIGH to power the SD slot.
+ * PO5 (SD_SEL)    HIGH = 3.3V, LOW = 1.8V (use 3.3V for standard SD cards).
+ *
+ * These GPIOs are not present on the custom PCB design — DK-specific only.
+ */
+void SD_PowerUp(void)
+{
+    /* Enable 3.3V supply to the SD slot */
+    HAL_GPIO_WritePin(GPIOQ, GPIO_PIN_7, GPIO_PIN_SET);   /* PWR_SD_EN */
+
+    /* Select 3.3V signaling (standard SD — not UHS-I) */
+    HAL_GPIO_WritePin(GPIOO, GPIO_PIN_5, GPIO_PIN_SET);   /* SD_SEL = 3.3V */
+
+    HAL_Delay(10);  /* allow SD card power rail to stabilize */
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 9 — Integration and Main
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-main">9. Integration and Main</h2>
+
+    <p>
+      The DK UITask replaces the custom-PCB UITask entirely: it polls the
+      touchscreen instead of GPIO buttons, drives the LCD instead of discrete
+      LEDs, and calls <code>CS42L51_SetVolume()</code> instead of ADC polling.
+      The hardware button (PC13) is handled via EXTI13.
+    </p>
+
+<pre><code class="language-c">/*
+ * ui_task_dk.c
+ *
+ * UITask for STM32N6570-DK — touchscreen + single hardware button.
+ *
+ * Replaces transport.c from the custom-PCB design.
+ * Runs at 20 Hz (50 ms period). On each loop:
+ *   1. Poll BSP_TS_GetState() for touch input
+ *   2. Map touch coordinates to UI events via LCD_UI_ProcessTouch()
+ *   3. Check task notification for hardware button (PC13 EXTI13)
+ *   4. Run transport state machine
+ *   5. Update LCD via LCD_UI_Draw()
+ *   6. Drive LD1 (green) and LD2 (red) LEDs
+ */
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "ui_task_dk.h"
+#include "lcd_ui.h"
+#include "sequencer.h"
+#include "file_manager.h"
+#include "stm32n6570_discovery_ts.h"
+
+#define EVT_HW_BUTTON   (1 << 0)   /* PC13 hardware button EXTI notification */
+#define EVT_SONG_ENDED  (1 << 6)   /* posted by SequencerTask */
+
+typedef enum { TRANSPORT_STOPPED, TRANSPORT_PLAYING, TRANSPORT_PAUSED } TransportState;
+
+static TransportState g_state   = TRANSPORT_STOPPED;
+static TaskHandle_t   g_ui_task = NULL;
+
+/* PC13 hardware button EXTI13 → posts EVT_HW_BUTTON to UITask */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if (GPIO_Pin == GPIO_PIN_13) {
+        BaseType_t woken = pdFALSE;
+        xTaskNotifyFromISR(g_ui_task, EVT_HW_BUTTON, eSetBits, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+static void leds_update(void)
+{
+    /* LD1 (green, PO1): on = playing, blink = paused */
+    if (g_state == TRANSPORT_PLAYING) {
+        HAL_GPIO_WritePin(GPIOO, GPIO_PIN_1, GPIO_PIN_SET);
+    } else if (g_state == TRANSPORT_PAUSED) {
+        uint32_t t = xTaskGetTickCount();
+        HAL_GPIO_WritePin(GPIOO, GPIO_PIN_1,
+            (t / 500) & 1 ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    } else {
+        HAL_GPIO_WritePin(GPIOO, GPIO_PIN_1, GPIO_PIN_RESET);
+    }
+    /* LD2 (red, PG10): on = stopped */
+    HAL_GPIO_WritePin(GPIOG, GPIO_PIN_10,
+        g_state == TRANSPORT_STOPPED ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
+void UITask(void *arg)
+{
+    (void)arg;
+    g_ui_task = xTaskGetCurrentTaskHandle();
+
+    /* Initialize LCD and touch */
+    BSP_LCD_Init(0, LCD_ORIENTATION_LANDSCAPE);
+    BSP_LCD_SetActiveLayer(0, 0);
+    BSP_TS_Init(800, 480);
+
+    TS_State_t ts_state;
+    uint32_t hw_btn_last_tick = 0;
+
+    for (;;) {
+        uint32_t notif = 0;
+        xTaskNotifyWait(0, UINT32_MAX, &notif, pdMS_TO_TICKS(50));
+
+        /* ── Touch input ────────────────────────────────────────── */
+        BSP_TS_GetState(0, &ts_state);
+        uint32_t touch_events = 0;
+
+        if (ts_state.TouchDetected && ts_state.TouchX[0] < 800) {
+            touch_events = LCD_UI_ProcessTouch(
+                (uint16_t)ts_state.TouchX[0],
+                (uint16_t)ts_state.TouchY[0]);
+        }
+
+        /* ── Hardware button (PC13) with 200 ms debounce ─────────── */
+        if (notif & EVT_HW_BUTTON) {
+            uint32_t now = xTaskGetTickCount();
+            if (now - hw_btn_last_tick > pdMS_TO_TICKS(200)) {
+                hw_btn_last_tick = now;
+                touch_events |= EVT_PLAY_PAUSE;   /* button = play/pause */
+            }
+        }
+
+        /* ── Song ended notification from SequencerTask ─────────── */
+        if (notif & EVT_SONG_ENDED)
+            g_state = TRANSPORT_STOPPED;
+
+        /* ── Transport state machine ─────────────────────────────── */
+        if (touch_events & EVT_PLAY_PAUSE) {
+            if (g_state == TRANSPORT_STOPPED || g_state == TRANSPORT_PAUSED) {
+                Sequencer_Play();
+                g_state = TRANSPORT_PLAYING;
+            } else {
+                Sequencer_Pause();
+                g_state = TRANSPORT_PAUSED;
+            }
+        }
+        if (touch_events & EVT_STOP) {
+            Sequencer_Stop();
+            g_state = TRANSPORT_STOPPED;
+        }
+        if (touch_events & EVT_PREV) {
+            Sequencer_Stop();
+            FileManager_Prev();
+            g_state = TRANSPORT_STOPPED;
+        }
+        if (touch_events & EVT_NEXT) {
+            Sequencer_Stop();
+            FileManager_Next();
+            g_state = TRANSPORT_STOPPED;
+        }
+
+        /* ── Update display and LEDs ─────────────────────────────── */
+        LCD_UI_Draw(g_state, Sequencer_GetCurrentTick());
+        leds_update();
+    }
+}
+
+/*
+ * ── main() — DK startup sequence ────────────────────────────────────────────
+ */
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();    /* CubeMX-generated: 800 MHz PLL1, PLL4 audio */
+    MX_GPIO_Init();
+    MX_OCTOSPI1_Init();      /* firmware flash XIP — must be first          */
+    MX_GPDMA1_Init();
+    MX_SDMMC2_Init();
+    MX_SAI1_Init();
+    MX_I2C2_Init();          /* codec and touch controller                  */
+    MX_TIM6_Init();
+    MX_FATFS_Init();
+
+    /* ── SD card power-up ───────────────────────────────────────── */
+    SD_PowerUp();
+
+    /* ── Audio codec init ───────────────────────────────────────── */
+    if (CS42L51_Init() != HAL_OK) {
+        /* Codec not found — blink LD2 (red) rapidly to indicate error */
+        while (1) {
+            HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_10);
+            HAL_Delay(100);
+        }
+    }
+
+    /* ── Initialize synthesizer and start audio DMA ─────────────── */
+    AudioOutput_DK_Init();
+
+    /* ── Load first MIDI file from SD card ──────────────────────── */
+    FileManager_Init();   /* mounts SD card, scans for .mid files */
+
+    /* ── Create FreeRTOS tasks ───────────────────────────────────── */
+    xTaskCreate(SequencerTask, "Sequencer", 1024, NULL, 6, NULL);
+    xTaskCreate(FileTask,      "FileIO",    2048, NULL, 4, NULL);
+    xTaskCreate(UITask,        "UI",        4096, NULL, 2, NULL);
+
+    vTaskStartScheduler();   /* AudioTask created inside AudioOutput_DK_Init() */
+
+    for (;;);  /* should never reach here */
+}
+</code></pre>
+
+    <div class="note">
+      <strong>Further Reading</strong>
+      <a href="https://www.st.com/resource/en/user_manual/um3300-discovery-kit-with-stm32n657x0-mcu-stmicroelectronics.pdf"
+         target="_blank" style="color:#7ab3ff;">UM3300 — STM32N6570-DK User Manual</a> (pin assignments, LCD timing, codec BOM) ·
+      <a href="https://github.com/STMicroelectronics/stm32n6570-dk-bsp"
+         target="_blank" style="color:#7ab3ff;">STM32N6570-DK BSP on GitHub</a> (BSP_LCD_*, BSP_TS_*, BSP_AUDIO_* functions) ·
+      <a href="https://github.com/STMicroelectronics/STM32CubeN6"
+         target="_blank" style="color:#7ab3ff;">STM32CubeN6 on GitHub</a> (HAL drivers, FATFS middleware, example projects) ·
+      <a href="https://www.st.com/resource/en/schematic_pack/mb1939-n6570-c02-schematic.pdf"
+         target="_blank" style="color:#7ab3ff;">MB1939-N6570-C02 Schematic Pack</a> (confirms codec part number and all net connections)
+    </div>
+
+  </main>
+</body>
+</html>
