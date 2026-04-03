@@ -300,6 +300,8 @@
           <li><a href="#putting-together">Putting It Together</a></li>
           <li><a href="#logic-pro-model">Logic Pro: CoreAudio</a></li>
           <li><a href="#ableton-model">Ableton Live</a></li>
+          <li><a href="#linux-model">Linux: ALSA &amp; JACK</a></li>
+          <li><a href="#rtos-model">RTOS Linux</a></li>
         </ul>
       </li>
       <li class="placeholder">MIDI File Parser</li>
@@ -1511,6 +1513,719 @@ outputEvents-&gt;addEvent(evt);
           Steinberg Developers Hub
         </a></td>
         <td>Index of all Steinberg SDKs including VST3, ASIO, and ARA.</td>
+      </tr>
+    </table>
+
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 9 — How Linux Does It: ALSA and JACK
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="linux-model">9. How Linux Does It: ALSA and JACK</h2>
+
+    <p>
+      Linux has two complementary audio/MIDI subsystems that work at different
+      levels of the stack. <strong>ALSA</strong> (Advanced Linux Sound
+      Architecture) lives in the kernel and owns the hardware. <strong>JACK</strong>
+      (Jack Audio Connection Kit) is a user-space audio server that sits on top
+      of ALSA and provides the low-latency, callback-driven model that
+      professional DAWs need. Most Linux DAWs — Ardour, Bitwig, Reaper — use
+      JACK for audio processing and either ALSA or JACK for MIDI routing.
+    </p>
+
+    <h3>The Linux Audio Stack</h3>
+
+<pre><code class="language-c">/*
+ * Linux audio architecture — top to bottom:
+ *
+ *  ┌─────────────────────────────────────────────┐
+ *  │  DAW / Application (Ardour, Bitwig, etc.)   │  ← your code lives here
+ *  ├─────────────────────────────────────────────┤
+ *  │  JACK Audio Server (jackd / pipewire-jack)  │  ← manages routing + callbacks
+ *  ├─────────────────────────────────────────────┤
+ *  │  ALSA user-space library  (libasound)       │  ← snd_* API calls
+ *  ├─────────────────────────────────────────────┤
+ *  │  ALSA kernel modules      (snd_* drivers)   │  ← kernel space
+ *  ├─────────────────────────────────────────────┤
+ *  │  Audio Hardware (sound card, USB interface) │
+ *  └─────────────────────────────────────────────┘
+ *
+ * JACK is NOT part of the kernel. It opens an ALSA PCM device,
+ * takes exclusive control of it, and then re-exposes it to multiple
+ * applications through its own callback system. This is similar to
+ * how CoreAudio arbitrates hardware access on macOS.
+ */
+</code></pre>
+
+    <h3>ALSA Sequencer: Tick-Based MIDI Scheduling</h3>
+    <p>
+      ALSA exposes a kernel-level MIDI sequencer via the <code>snd_seq_*</code>
+      API. Unlike JACK (which is buffer-driven), the ALSA sequencer is a
+      <em>queue-based</em> system: your application deposits timestamped MIDI
+      events into a kernel queue, and the ALSA kernel module fires them at the
+      right time. Events can be stamped in either <strong>ticks</strong>
+      (musical time, like our <code>MidiSong</code> delta times) or
+      <strong>real time</strong> (nanosecond wall-clock time).
+    </p>
+
+<pre><code class="language-c">/*
+ * ALSA Sequencer — scheduling a Note On and Note Off.
+ *
+ * This demonstrates the snd_seq_event_t structure and how events
+ * are deposited into the kernel queue with a tick timestamp.
+ *
+ * Compile with:  gcc -o alsa_seq alsa_seq.c -lasound
+ */
+#include &lt;alsa/asoundlib.h&gt;
+
+/*
+ * snd_seq_event_t is the fundamental MIDI event record in ALSA.
+ *
+ * Key fields:
+ *   type        What kind of event (SND_SEQ_EVENT_NOTEON, NOTEOFF, etc.)
+ *   flags       Timing mode: SND_SEQ_TIME_STAMP_TICK  → use tick timestamp
+ *                             SND_SEQ_TIME_STAMP_REAL  → use wall-clock time
+ *                             SND_SEQ_TIME_MODE_ABS   → absolute time
+ *                             SND_SEQ_TIME_MODE_REL   → relative to now
+ *   time        Union: either snd_seq_tick_time_t (uint32_t ticks)
+ *                          or snd_seq_real_time_t  (seconds + nanoseconds)
+ *   source      Sender's client:port address
+ *   dest        Receiver's client:port address
+ *   data        Union of event-specific data (note, controller, sysex…)
+ */
+
+void schedule_note(snd_seq_t *seq, int port,
+                   int note, int velocity,
+                   unsigned int on_tick, unsigned int off_tick)
+{
+    snd_seq_event_t ev;
+
+    /* ── Note On ─────────────────────────────────────────────────── */
+    snd_seq_ev_clear(&amp;ev);                    /* zero all fields       */
+
+    ev.type = SND_SEQ_EVENT_NOTEON;
+
+    /*
+     * Timing flags:
+     *   SND_SEQ_TIME_STAMP_TICK — timestamp is in ticks, not wall time
+     *   SND_SEQ_TIME_MODE_ABS   — tick count is absolute (from song start)
+     *
+     * Together these work exactly like our MidiSong's accumulated tick
+     * counter — the kernel will fire the event when its tick clock
+     * reaches on_tick.
+     */
+    snd_seq_ev_set_source(&amp;ev, port);
+    snd_seq_ev_set_subs(&amp;ev);                 /* broadcast to subscribers */
+    snd_seq_ev_schedule_tick(&amp;ev,             /* set tick-based scheduling */
+                              0,              /* queue id (0 = default)   */
+                              0,              /* relative = false         */
+                              on_tick);       /* fire at this tick        */
+
+    ev.data.note.channel  = 0;
+    ev.data.note.note     = note;             /* MIDI note number 0–127   */
+    ev.data.note.velocity = velocity;
+
+    snd_seq_event_output(seq, &amp;ev);           /* enqueue in kernel         */
+
+    /* ── Note Off ────────────────────────────────────────────────── */
+    snd_seq_ev_clear(&amp;ev);
+    ev.type = SND_SEQ_EVENT_NOTEOFF;
+    snd_seq_ev_set_source(&amp;ev, port);
+    snd_seq_ev_set_subs(&amp;ev);
+    snd_seq_ev_schedule_tick(&amp;ev, 0, 0, off_tick);
+
+    ev.data.note.channel  = 0;
+    ev.data.note.note     = note;
+    ev.data.note.velocity = 0;
+
+    snd_seq_event_output(seq, &amp;ev);
+
+    /*
+     * snd_seq_drain_output() flushes the local buffer to the kernel queue.
+     * The kernel ALSA sequencer then fires events independently — your
+     * application does not need to be running or awake when they fire.
+     * This is fundamentally different from JACK and CoreAudio, where YOUR
+     * callback is responsible for doing the work at the right time.
+     */
+    snd_seq_drain_output(seq);
+}
+</code></pre>
+
+    <div class="note">
+      <strong>ALSA sequencer vs. JACK: a key architectural difference</strong>
+      In the ALSA sequencer model the kernel fires events for you — your
+      application deposits work and goes away. In the JACK (and CoreAudio/ASIO)
+      model, your callback <em>is</em> the clock; it runs once per buffer and
+      does all the work itself. ALSA sequencer timing is convenient but subject
+      to kernel scheduler jitter. JACK timing is as tight as your audio hardware.
+    </div>
+
+    <h3>JACK: The Linux Render Callback</h3>
+    <p>
+      JACK's <code>JackProcessCallback</code> is the Linux equivalent of
+      CoreAudio's <code>AURenderCallback</code> and ASIO's
+      <code>bufferSwitch</code>. JACK calls it once per audio buffer on a
+      high-priority thread. The callback receives <code>nframes</code> — the
+      number of audio samples in this buffer — and your code must fill the
+      output buffers and dispatch any MIDI events that fall within this window
+      before returning.
+    </p>
+
+<pre><code class="language-c">/*
+ * JACK process callback — the Linux equivalent of CoreAudio's render callback.
+ *
+ * JACK calls this function once per audio buffer cycle.
+ * All the same real-time rules apply as CoreAudio and ASIO:
+ *   - No malloc / free
+ *   - No mutex locks
+ *   - No blocking system calls (no sleep, no file I/O)
+ *   - Must return before the hardware exhausts the buffer
+ *
+ * Parameters:
+ *   nframes   Number of audio frames (samples) in this buffer cycle.
+ *             Equivalent to CoreAudio's inNumberFrames / ASIO's bufferSize.
+ *   arg       User data pointer registered with jack_set_process_callback().
+ */
+int jack_process(jack_nframes_t nframes, void *arg)
+{
+    MySequencerState *seq = (MySequencerState *)arg;
+
+    /*
+     * ── Handling MIDI Input ──────────────────────────────────────────
+     *
+     * jack_port_get_buffer() returns a pointer to the port's event buffer
+     * for this cycle.  For MIDI ports this holds jack_midi_event_t records.
+     */
+    void *midi_in_buf = jack_port_get_buffer(seq-&gt;midi_in_port, nframes);
+
+    jack_nframes_t event_count = jack_midi_get_event_count(midi_in_buf);
+
+    for (jack_nframes_t i = 0; i &lt; event_count; i++) {
+        jack_midi_event_t in_event;
+        jack_midi_event_get(&amp;in_event, midi_in_buf, i);
+
+        /*
+         * jack_midi_event_t fields:
+         *
+         *   time    Sample offset within this buffer (0 to nframes-1).
+         *           This is IDENTICAL in concept to:
+         *             CoreAudio: the sample offset computed from mSampleTime
+         *             VST2:      deltaFrames
+         *             VST3:      sampleOffset
+         *
+         *   buffer  Pointer to raw MIDI bytes (status, data1, data2…)
+         *   size    Number of bytes in the MIDI message
+         */
+        uint8_t status   = in_event.buffer[0];
+        uint8_t note     = in_event.buffer[1];
+        uint8_t velocity = in_event.buffer[2];
+
+        printf("MIDI at sample offset %u: status=0x%02X note=%d vel=%d\n",
+               in_event.time, status, note, velocity);
+    }
+
+    /*
+     * ── Scheduling MIDI Output ───────────────────────────────────────
+     *
+     * To send MIDI events out this cycle, reserve space in the output
+     * port buffer and write events in ascending sample-offset order.
+     * JACK enforces ascending order — writing out-of-order events fails.
+     */
+    void *midi_out_buf = jack_port_get_buffer(seq-&gt;midi_out_port, nframes);
+    jack_midi_clear_buffer(midi_out_buf);   /* clear events from last cycle */
+
+    /* Determine tick window for this buffer (same logic as CoreAudio section) */
+    double ticks_per_sample = (double)seq-&gt;ticks_per_beat * 1e6
+                              / (seq-&gt;sample_rate * (double)seq-&gt;tempo_us);
+
+    double tick_start = seq-&gt;current_sample * ticks_per_sample;
+    double tick_end   = tick_start + nframes * ticks_per_sample;
+
+    while (seq-&gt;next_event &lt; seq-&gt;song-&gt;num_events) {
+
+        MidiEvent *evt      = &amp;seq-&gt;song-&gt;events[seq-&gt;next_event];
+        double     evt_tick = seq-&gt;accumulated_ticks
+                             + vlq_decode(evt-&gt;delta_vlq, evt-&gt;vlq_len);
+
+        if (evt_tick &gt;= tick_end) break;
+
+        /* Compute the sample offset within this buffer */
+        jack_nframes_t offset = (jack_nframes_t)
+                                ((evt_tick - tick_start) / ticks_per_sample);
+
+        /*
+         * jack_midi_event_write() places the MIDI message into the output
+         * buffer at the specified sample offset.
+         * Arguments: buffer, sample_offset, midi_data_ptr, midi_data_size
+         */
+        uint8_t midi_bytes[3] = { evt-&gt;status, evt-&gt;note, evt-&gt;velocity };
+        jack_midi_event_write(midi_out_buf, offset, midi_bytes, 3);
+
+        seq-&gt;accumulated_ticks += vlq_decode(evt-&gt;delta_vlq, evt-&gt;vlq_len);
+        seq-&gt;next_event++;
+    }
+
+    seq-&gt;current_sample += nframes;
+    return 0;   /* returning non-zero signals an error to JACK */
+}
+
+
+/*
+ * Registering the callback with JACK:
+ *
+ * jack_set_process_callback() must be called BEFORE jack_activate().
+ * After activate(), JACK begins calling jack_process() every buffer cycle.
+ */
+int main(void)
+{
+    jack_client_t *client = jack_client_open("my_sequencer",
+                                              JackNullOption, NULL);
+
+    MySequencerState seq = { /* … initialize … */ };
+
+    /* Register the process callback */
+    jack_set_process_callback(client, jack_process, &amp;seq);
+
+    /* Create MIDI ports */
+    seq.midi_in_port  = jack_port_register(client, "midi_in",
+                                            JACK_DEFAULT_MIDI_TYPE,
+                                            JackPortIsInput, 0);
+    seq.midi_out_port = jack_port_register(client, "midi_out",
+                                            JACK_DEFAULT_MIDI_TYPE,
+                                            JackPortIsOutput, 0);
+
+    jack_activate(client);  /* JACK now starts calling jack_process() */
+
+    /* Main thread just waits — all work happens in the callback */
+    pause();
+    jack_client_close(client);
+    return 0;
+}
+</code></pre>
+
+    <h3>Linux Documentation</h3>
+
+    <table class="byte-diagram" style="width:100%; margin-top:16px;">
+      <tr>
+        <th style="text-align:left; width:32%;">Resource</th>
+        <th style="text-align:left;">What It Covers</th>
+      </tr>
+      <tr>
+        <td><a href="https://alsa-project.org/alsa-doc/alsa-lib/seq.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          ALSA Sequencer Interface
+        </a></td>
+        <td>Main conceptual guide to the ALSA kernel sequencer and queue model.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.alsa-project.org/alsa-doc/alsa-lib/structsnd__seq__event__t.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          <code>snd_seq_event_t</code> struct (API ref)
+        </a></td>
+        <td>All fields of the ALSA sequencer event record including timing flags.</td>
+      </tr>
+      <tr>
+        <td><a href="https://jackaudio.org/api/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          JACK API Documentation
+        </a></td>
+        <td>Full JACK C API reference including process callback and MIDI functions.</td>
+      </tr>
+      <tr>
+        <td><a href="https://jackaudio.org/api/group__MIDIAPI.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          JACK MIDI API (API ref)
+        </a></td>
+        <td><code>jack_midi_event_t</code>, <code>jack_midi_event_get()</code>, <code>jack_midi_event_write()</code>.</td>
+      </tr>
+      <tr>
+        <td><a href="https://manual.ardour.org/setting-up-your-system/setting-up-midi/midi-on-linux/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Ardour — MIDI on Linux
+        </a></td>
+        <td>How Ardour bridges ALSA MIDI ports to JACK using a2jmidid.</td>
+      </tr>
+    </table>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 10 — RTOS Linux: PREEMPT_RT and Xenomai
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="rtos-model">10. RTOS Linux: PREEMPT_RT and Xenomai</h2>
+
+    <p>
+      Standard Linux — even with JACK — cannot guarantee <em>when</em> your
+      callback will run. The OS scheduler may delay your high-priority audio
+      thread by tens of milliseconds if a kernel lock is held, an interrupt
+      storm occurs, or memory needs to be swapped. For most studio work this
+      jitter is inaudible. But for embedded instruments, live performance
+      hardware, or broadcast systems where a dropout is unacceptable, the
+      guarantees of a <strong>Real-Time Operating System (RTOS)</strong>
+      are required.
+    </p>
+    <p>
+      Linux offers two paths to hard real-time behaviour:
+      <strong>PREEMPT_RT</strong>, which modifies the Linux kernel itself, and
+      <strong>Xenomai</strong>, which runs a separate real-time kernel alongside
+      Linux.
+    </p>
+
+    <div class="note">
+      <strong>Soft real-time vs. hard real-time</strong>
+      Standard Linux + JACK is <em>soft real-time</em>: it aims for low latency
+      but gives no worst-case guarantee. PREEMPT_RT and Xenomai are
+      <em>hard real-time</em>: they guarantee that a deadline will never be
+      missed by more than a bounded amount — typically under 100 microseconds,
+      measured over millions of cycles.
+    </div>
+
+    <h3>Why Standard Linux Scheduling Is Non-Deterministic</h3>
+
+<pre><code class="language-c">/*
+ * The root cause of jitter on standard Linux:
+ *
+ * Linux uses spinlocks to protect kernel data structures. When your
+ * high-priority audio thread tries to run, the kernel may be executing
+ * a spinlock section that cannot be preempted:
+ *
+ *  Time →
+ *  ───────────────────────────────────────────────────────────
+ *  Audio thread (SCHED_FIFO, priority 90)   wants to run here ↓
+ *  Kernel (spinlock held by a disk driver)  ████████████████████  can't preempt
+ *  ───────────────────────────────────────────────────────────
+ *                                           ← jitter → audio thread finally runs
+ *
+ * A spinlock section can last hundreds of microseconds. This is the
+ * fundamental non-determinism in standard Linux that PREEMPT_RT fixes.
+ *
+ * PREEMPT_RT replaces spinlocks with preemptible rtmutexes, so the
+ * kernel itself can be interrupted by a higher-priority real-time thread.
+ */
+</code></pre>
+
+    <h3>PREEMPT_RT: Making the Kernel Itself Preemptible</h3>
+    <p>
+      PREEMPT_RT is a set of kernel patches (fully merged into mainline Linux
+      as of v6.12 in September 2024) that convert the Linux kernel into a
+      fully preemptible RTOS. The key changes are:
+    </p>
+    <ul style="margin: 10px 0 18px 28px; font-size: 0.9rem; color: #c0c0d8; line-height: 2.1;">
+      <li><strong>Preemptible spinlocks</strong> — kernel spinlocks are replaced with <code>rtmutex</code> objects that can be preempted by a higher-priority thread.</li>
+      <li><strong>Threaded interrupts</strong> — hardware interrupt handlers are moved into kernel threads, so a real-time task can preempt an interrupt handler.</li>
+      <li><strong>Priority-inherited mutexes</strong> — prevents priority inversion: if a low-priority task holds a lock that a high-priority task needs, the low-priority task temporarily inherits the high priority to finish quickly.</li>
+      <li><strong>High-resolution timers</strong> — <code>clock_nanosleep()</code> with <code>CLOCK_MONOTONIC</code> achieves microsecond-precision wakeups.</li>
+    </ul>
+    <p>
+      On a well-tuned PREEMPT_RT system, worst-case scheduling latency is
+      typically under 100 µs, and often under 12 µs on idle hardware.
+    </p>
+
+<pre><code class="language-c">/*
+ * Setting up a PREEMPT_RT real-time audio thread.
+ *
+ * The programming model on PREEMPT_RT Linux is standard POSIX pthreads —
+ * but you must explicitly request real-time scheduling and lock memory
+ * to prevent page faults during audio processing.
+ *
+ * This replaces JACK's internal thread setup on a PREEMPT_RT system.
+ */
+#include &lt;pthread.h&gt;
+#include &lt;sched.h&gt;
+#include &lt;sys/mman.h&gt;   /* mlockall */
+#include &lt;time.h&gt;       /* clock_nanosleep, CLOCK_MONOTONIC */
+
+/*
+ * mlockall(MCL_CURRENT | MCL_FUTURE) — lock ALL process memory into RAM.
+ *
+ * Why: if any page accessed during the audio callback is not in RAM,
+ * the kernel must fetch it from disk (a page fault). That can take
+ * milliseconds. Locking memory eliminates this source of jitter entirely.
+ * Call this once at startup, before the real-time thread begins.
+ */
+void lock_memory(void)
+{
+    if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0) {
+        perror("mlockall failed — run as root or grant CAP_IPC_LOCK");
+    }
+}
+
+/*
+ * Configure the calling thread as a real-time SCHED_FIFO thread.
+ *
+ * SCHED_FIFO (First In, First Out) is a hard real-time scheduling policy:
+ *   - A SCHED_FIFO thread is never preempted by normal (SCHED_OTHER) tasks.
+ *   - Among SCHED_FIFO threads, priority determines who runs first (1–99).
+ *   - Priority 99 is the highest; audio threads typically use 80–95,
+ *     leaving room for even-higher-priority kernel threads.
+ *
+ * On standard Linux this raises priority but still cannot preempt kernel
+ * spinlock sections.  On PREEMPT_RT Linux, this thread CAN preempt almost
+ * anything in the kernel, giving true hard real-time behaviour.
+ */
+void set_realtime_priority(int priority)
+{
+    struct sched_param param;
+    param.sched_priority = priority;   /* 1 (lowest) – 99 (highest) */
+
+    if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &amp;param) != 0) {
+        perror("pthread_setschedparam failed — run as root or grant CAP_SYS_NICE");
+    }
+}
+
+/*
+ * A PREEMPT_RT audio thread function.
+ *
+ * Instead of a callback fired by a JACK server, a bare-metal PREEMPT_RT
+ * audio system may use a tight loop with clock_nanosleep() for timing.
+ *
+ * clock_nanosleep() with TIMER_ABSTIME suspends until an absolute point
+ * on CLOCK_MONOTONIC, which is driven by the hardware timer.  This is
+ * the PREEMPT_RT equivalent of waiting for the next audio buffer.
+ *
+ * Achievable wakeup jitter: typically &lt; 10 µs on PREEMPT_RT hardware.
+ * Compare with nanosleep() on standard Linux: 1–10 ms of jitter.
+ */
+void *audio_thread(void *arg)
+{
+    MySequencerState *seq = (MySequencerState *)arg;
+
+    set_realtime_priority(85);   /* audio threads: priority 80–95 is typical */
+
+    /*
+     * Pre-fault stack and heap pages before entering the real-time loop.
+     * Touching memory here forces any lazy page allocations to happen now,
+     * outside the real-time section, eliminating page-fault jitter later.
+     */
+    char stack_probe[65536];
+    memset(stack_probe, 0, sizeof(stack_probe));
+
+    /* Compute the buffer period in nanoseconds.
+     * e.g. buffer_size=256 samples, sample_rate=48000 Hz
+     *      period_ns = 256 / 48000 * 1e9 = 5 333 333 ns ≈ 5.3 ms            */
+    long period_ns = (long)((double)seq-&gt;buffer_size
+                            / seq-&gt;sample_rate * 1e9);
+
+    struct timespec next_wakeup;
+    clock_gettime(CLOCK_MONOTONIC, &amp;next_wakeup);  /* start from now */
+
+    while (seq-&gt;running) {
+
+        /* ── Sleep until the next buffer boundary ─────────────────────
+         *
+         * TIMER_ABSTIME: wake at next_wakeup, not "sleep for period_ns".
+         * Absolute wakeups don't accumulate drift — each wakeup advances
+         * by exactly period_ns regardless of how long processing took.
+         */
+        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &amp;next_wakeup, NULL);
+
+        /* ── Process one buffer of audio + MIDI ──────────────────────
+         *
+         * This is where you would:
+         *   1. Read audio input from the sound card (via ALSA PCM API)
+         *   2. Advance the sequencer tick window (same logic as JACK section)
+         *   3. Dispatch MIDI events to instrument engines
+         *   4. Render audio output
+         *   5. Write output to the sound card
+         */
+        process_audio_buffer(seq);
+
+        /* ── Advance wakeup time by exactly one period ────────────────
+         *
+         * Adding to tv_nsec and carrying over to tv_sec keeps the
+         * absolute wakeup time drifting less than 1 ns per cycle.
+         */
+        next_wakeup.tv_nsec += period_ns;
+        if (next_wakeup.tv_nsec &gt;= 1000000000L) {
+            next_wakeup.tv_sec  += 1;
+            next_wakeup.tv_nsec -= 1000000000L;
+        }
+    }
+
+    return NULL;
+}
+
+/* Start the real-time audio thread */
+int start_audio_thread(MySequencerState *seq)
+{
+    lock_memory();   /* must be called before thread creation */
+
+    pthread_attr_t attr;
+    pthread_attr_init(&amp;attr);
+
+    /* Use explicit scheduling from the thread attributes,
+     * not inherited from the parent thread.               */
+    pthread_attr_setinheritsched(&amp;attr, PTHREAD_EXPLICIT_SCHED);
+    pthread_attr_setschedpolicy(&amp;attr, SCHED_FIFO);
+
+    struct sched_param param = { .sched_priority = 85 };
+    pthread_attr_setschedparam(&amp;attr, &amp;param);
+
+    pthread_t thread;
+    return pthread_create(&amp;thread, &amp;attr, audio_thread, seq);
+}
+</code></pre>
+
+    <h3>Xenomai: A Separate Real-Time Kernel</h3>
+    <p>
+      PREEMPT_RT modifies Linux to be more deterministic. Xenomai takes a
+      more radical approach: it runs a completely separate, minimal real-time
+      kernel (called <strong>Cobalt</strong>) <em>alongside</em> Linux. Cobalt
+      owns the hardware interrupts and timer. Linux becomes just another task
+      running under Cobalt, at lower priority than Cobalt's real-time tasks.
+    </p>
+
+<pre><code class="language-c">/*
+ * Xenomai Cobalt Dual-Kernel Architecture:
+ *
+ *  ┌──────────────────────────────────────────────────────────┐
+ *  │             Hardware (CPU, timer, interrupts)            │
+ *  └──────────────────┬───────────────────────────────────────┘
+ *                     │ all interrupts
+ *                     ▼
+ *  ┌──────────────────────────────────────────────────────────┐
+ *  │      Xenomai Cobalt Core (real-time kernel)              │
+ *  │   • owns the hardware timer and interrupt controller     │
+ *  │   • schedules real-time tasks with nanosecond precision  │
+ *  │   • worst-case latency: typically &lt; 10 µs               │
+ *  │                                                          │
+ *  │   Real-Time Tasks (POSIX skin / Alchemy API)             │
+ *  │   ┌──────────────┐  ┌──────────────┐                    │
+ *  │   │ Audio Thread │  │  MIDI Engine │                    │
+ *  │   └──────────────┘  └──────────────┘                    │
+ *  └──────────────────────────────────────────────────────────┘
+ *                     │ non-RT interrupts only
+ *                     ▼
+ *  ┌──────────────────────────────────────────────────────────┐
+ *  │      Linux Kernel (runs as a Cobalt task, lowest RT pri) │
+ *  │   • file system, networking, display, USB, etc.          │
+ *  │   • normal Linux applications run here unmodified        │
+ *  └──────────────────────────────────────────────────────────┘
+ *
+ * Key difference from PREEMPT_RT:
+ *   PREEMPT_RT: one kernel, made more preemptible.
+ *               Real-time tasks still share the kernel with Linux.
+ *               A misbehaving kernel driver CAN still cause jitter.
+ *
+ *   Xenomai:    two kernels, strict isolation.
+ *               Real-time tasks run entirely under Cobalt.
+ *               Linux cannot affect Cobalt's scheduling — ever.
+ *               This gives stronger, provable worst-case guarantees.
+ *
+ * Trade-off: Xenomai is harder to set up and maintain. Drivers must
+ * be ported to Cobalt's RTDM (Real-Time Driver Model). PREEMPT_RT is
+ * usually sufficient for professional audio; Xenomai targets industrial
+ * control, robotics, and safety-critical systems.
+ */
+</code></pre>
+
+    <h3>RTDM: Real-Time Driver Model</h3>
+    <p>
+      On Xenomai, hardware drivers that real-time tasks need to access —
+      including audio — must be written to the <strong>RTDM</strong> (Real-Time
+      Driver Model) API. An RTDM audio driver exposes a device file that
+      real-time tasks can read/write without ever crossing into the Linux
+      kernel. <a href="https://elk-audio.github.io/elk-docs/html/intro/how_elk_works.html"
+      target="_blank" style="color:#7ab3ff;">Elk Audio OS</a> is a practical
+      example: it runs Xenomai on embedded ARM hardware, uses a custom RTDM
+      audio driver, and achieves round-trip audio latencies under 1 ms —
+      impossible on standard Linux regardless of JACK configuration.
+    </p>
+
+    <h3>Choosing Between the Three Linux Audio Models</h3>
+
+    <table class="byte-diagram" style="width:100%; margin-top:16px;">
+      <tr>
+        <th style="text-align:left; width:22%;">Aspect</th>
+        <th style="text-align:left; width:26%;">ALSA Sequencer</th>
+        <th style="text-align:left; width:26%;">JACK (standard Linux)</th>
+        <th style="text-align:left; width:26%;">PREEMPT_RT / Xenomai</th>
+      </tr>
+      <tr>
+        <td>Timing model</td>
+        <td>Kernel queue; deposit-and-forget</td>
+        <td>Buffer callback, per-buffer window</td>
+        <td>Buffer callback + hard RT scheduling</td>
+      </tr>
+      <tr>
+        <td>Worst-case jitter</td>
+        <td>~1–10 ms (scheduler-dependent)</td>
+        <td>~1–5 ms (kernel spinlocks)</td>
+        <td>&lt; 100 µs (PREEMPT_RT) / &lt; 10 µs (Xenomai)</td>
+      </tr>
+      <tr>
+        <td>MIDI sample accuracy</td>
+        <td>No (tick-based, not sample-locked)</td>
+        <td>Yes (<code>jack_midi_event_t.time</code>)</td>
+        <td>Yes (same as JACK, but tighter thread scheduling)</td>
+      </tr>
+      <tr>
+        <td>Programming model</td>
+        <td><code>snd_seq_*</code> API, any thread</td>
+        <td>Callback registered with JACK server</td>
+        <td>POSIX <code>pthread</code> + <code>SCHED_FIFO</code></td>
+      </tr>
+      <tr>
+        <td>Typical use case</td>
+        <td>Simple MIDI tools, CLI utilities</td>
+        <td>Studio DAWs (Ardour, Bitwig, Reaper)</td>
+        <td>Embedded instruments, live hardware, broadcast</td>
+      </tr>
+      <tr>
+        <td>Kernel modification</td>
+        <td>None (standard kernel)</td>
+        <td>None (standard kernel)</td>
+        <td>PREEMPT_RT: kernel patch (mainline since v6.12)<br>Xenomai: secondary kernel required</td>
+      </tr>
+    </table>
+
+    <h3>RTOS Linux Documentation</h3>
+
+    <table class="byte-diagram" style="width:100%; margin-top:16px;">
+      <tr>
+        <th style="text-align:left; width:32%;">Resource</th>
+        <th style="text-align:left;">What It Covers</th>
+      </tr>
+      <tr>
+        <td><a href="https://wiki.linuxfoundation.org/realtime/preempt_rt_versions"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Linux Foundation — PREEMPT_RT
+        </a></td>
+        <td>Official home of PREEMPT_RT; version history, mainline merger status.</td>
+      </tr>
+      <tr>
+        <td><a href="https://realtime-linux.org/getting-started-with-preempt_rt-guide/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Getting Started with PREEMPT_RT
+        </a></td>
+        <td>Practical guide: building a RT kernel, setting thread priorities, measuring latency.</td>
+      </tr>
+      <tr>
+        <td><a href="https://v3.xenomai.org/overview/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Xenomai 3 Overview
+        </a></td>
+        <td>Dual-kernel architecture, Cobalt core, Mercury mode, and RTDM explained.</td>
+      </tr>
+      <tr>
+        <td><a href="https://doc.xenomai.org/v3/html/xeno3prm/group__rtdm.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Xenomai RTDM API Reference
+        </a></td>
+        <td>Real-Time Driver Model API for writing hardware drivers accessible from RT tasks.</td>
+      </tr>
+      <tr>
+        <td><a href="https://elk-audio.github.io/elk-docs/html/intro/how_elk_works.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Elk Audio OS — How It Works
+        </a></td>
+        <td>Real-world RTOS audio system: Xenomai + RTDM audio driver + Sushi plugin host on embedded Linux.</td>
+      </tr>
+      <tr>
+        <td><a href="https://github.com/elk-audio/rpi-rtdm-audio-driver"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Elk RTDM Audio Driver — GitHub
+        </a></td>
+        <td>Open-source RTDM audio driver for Raspberry Pi; shows how a Xenomai RT audio driver is structured.</td>
       </tr>
     </table>
 
