@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAW Features Reference</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      display: flex;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0f0f17;
+      color: #c8c8d8;
+    }
+
+    /* ── Left Sidebar Navigation ──────────────────────────────────── */
+    nav.sidebar {
+      width: 230px;
+      min-height: 100vh;
+      background: #16161f;
+      border-right: 1px solid #2a2a3d;
+      padding: 0;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    nav.sidebar .logo {
+      padding: 24px 20px 16px;
+      border-bottom: 1px solid #2a2a3d;
+    }
+
+    nav.sidebar .logo h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e0e0f0;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    nav.sidebar .logo span {
+      font-size: 0.75rem;
+      color: #5a5a7a;
+      display: block;
+      margin-top: 4px;
+    }
+
+    nav.sidebar .section-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #4a4a6a;
+      padding: 20px 20px 6px;
+    }
+
+    nav.sidebar ul {
+      list-style: none;
+      padding: 0 8px;
+    }
+
+    nav.sidebar ul li > a,
+    nav.sidebar ul li.placeholder {
+      display: block;
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      text-decoration: none;
+      color: #8888aa;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    nav.sidebar ul li > a:hover {
+      background: #1e1e2e;
+      color: #c0c0e0;
+    }
+
+    nav.sidebar ul li.active > a {
+      background: #1e2a4a;
+      color: #7ab3ff;
+    }
+
+    nav.sidebar ul li.placeholder {
+      color: #3a3a5a;
+      cursor: default;
+      font-style: italic;
+    }
+
+    nav.sidebar ul li.placeholder::before {
+      content: '○  ';
+      font-size: 0.7rem;
+    }
+
+    nav.sidebar ul:not(.submenu) > li > a::before {
+      content: '●  ';
+      font-size: 0.7rem;
+      color: #5577aa;
+    }
+
+    /* ── Submenu ──────────────────────────────────────────────────── */
+    nav.sidebar ul.submenu {
+      display: none;
+      list-style: none;
+      padding: 2px 0 8px 14px;
+      margin: 0;
+    }
+
+    nav.sidebar ul li.active > ul.submenu {
+      display: block;
+    }
+
+    nav.sidebar ul.submenu > li > a {
+      display: block;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      text-decoration: none;
+      color: #6677aa;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    nav.sidebar ul.submenu > li > a::before {
+      content: '—  ';
+      font-size: 0.68rem;
+      color: #3a4a6a;
+    }
+
+    nav.sidebar ul.submenu > li > a:hover {
+      background: #1a1a2a;
+      color: #a0b8e8;
+    }
+
+    /* ── Main Content ─────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      padding: 60px 80px;
+      max-width: 860px;
+    }
+
+    main h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #e0e0f4;
+      margin-bottom: 12px;
+    }
+
+    main p {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: #c0c0d8;
+      margin-bottom: 16px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 40px;
+    }
+
+    .card {
+      background: #16161f;
+      border: 1px solid #2a2a3d;
+      border-radius: 10px;
+      padding: 20px;
+      text-decoration: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .card:hover {
+      background: #1a1a2a;
+      border-color: #4455aa;
+    }
+
+    .card h3 {
+      font-size: 0.9rem;
+      color: #a0b4e0;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.8rem;
+      color: #5a5a7a;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .card.placeholder {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: #1a2a4a;
+      color: #5588cc;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Left Navigation Sidebar ────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>DAW Features</h1>
+      <span>C Implementation Reference</span>
+    </div>
+
+    <div class="section-label">MIDI</div>
+    <ul>
+      <li>
+        <a href="midi-sequencer.html">MIDI Sequencer</a>
+        <ul class="submenu">
+          <li><a href="midi-sequencer.html#what-is">What Is a Sequencer?</a></li>
+          <li><a href="midi-sequencer.html#data-structures">Data Structures</a></li>
+          <li><a href="midi-sequencer.html#vlq-encoding">VLQ Encoding</a></li>
+          <li><a href="midi-sequencer.html#song-data">Song Data</a></li>
+          <li><a href="midi-sequencer.html#playback-engine">Playback Engine</a></li>
+          <li><a href="midi-sequencer.html#putting-together">Putting It Together</a></li>
+          <li><a href="midi-sequencer.html#logic-pro-model">Logic Pro: CoreAudio</a></li>
+          <li><a href="midi-sequencer.html#ableton-model">Ableton Live</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">MIDI File Parser</li>
+      <li class="placeholder">MIDI Clock Sync</li>
+    </ul>
+
+    <div class="section-label">Audio Engine</div>
+    <ul>
+      <li class="placeholder">Audio Buffer Management</li>
+      <li class="placeholder">Sample Rate Conversion</li>
+      <li class="placeholder">Plugin Host (VST/AU)</li>
+    </ul>
+
+    <div class="section-label">Mixer</div>
+    <ul>
+      <li class="placeholder">Channel Strip</li>
+      <li class="placeholder">Signal Routing</li>
+      <li class="placeholder">Automation Lanes</li>
+    </ul>
+
+    <div class="section-label">Transport</div>
+    <ul>
+      <li class="placeholder">Playhead &amp; Tempo Map</li>
+      <li class="placeholder">Loop Points</li>
+    </ul>
+  </nav>
+
+  <!-- ── Main Content ───────────────────────────────────────────── -->
+  <main>
+    <h1>DAW Features Reference</h1>
+    <p>
+      A hands-on reference for Digital Audio Workstation internals,
+      implemented in C. Each page breaks down a core DAW subsystem with
+      annotated source code explaining exactly how it works.
+    </p>
+    <p>
+      Select a feature from the left menu to explore its implementation.
+      Features marked in grey are planned for future pages.
+    </p>
+
+    <div class="card-grid">
+
+      <a class="card" href="midi-sequencer.html">
+        <span class="tag">MIDI</span>
+        <h3>MIDI Sequencer</h3>
+        <p>Read VLQ delta times and play Note On/Off events from a hardcoded MidiSong struct.</p>
+      </a>
+
+      <div class="card placeholder">
+        <span class="tag">MIDI</span>
+        <h3>MIDI File Parser</h3>
+        <p>Parse a standard .mid file into a MidiSong struct.</p>
+      </div>
+
+      <div class="card placeholder">
+        <span class="tag">Audio</span>
+        <h3>Plugin Host</h3>
+        <p>Load and call a VST3 / Audio Unit plugin inside a render loop.</p>
+      </div>
+
+      <div class="card placeholder">
+        <span class="tag">Mixer</span>
+        <h3>Channel Strip</h3>
+        <p>Gain staging, panning, and send routing for a single audio channel.</p>
+      </div>
+
+    </div>
+  </main>
+
+</body>
+</html>

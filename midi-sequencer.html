@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIDI Sequencer — DAW Features</title>
+
+  <!-- highlight.js for C syntax highlighting -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      display: flex;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0f0f17;
+      color: #c8c8d8;
+    }
+
+    /* ── Left Sidebar Navigation ──────────────────────────────────── */
+    nav.sidebar {
+      width: 230px;
+      min-height: 100vh;
+      background: #16161f;
+      border-right: 1px solid #2a2a3d;
+      padding: 0;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    nav.sidebar .logo {
+      padding: 24px 20px 16px;
+      border-bottom: 1px solid #2a2a3d;
+    }
+
+    nav.sidebar .logo h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e0e0f0;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    nav.sidebar .logo span {
+      font-size: 0.75rem;
+      color: #5a5a7a;
+      display: block;
+      margin-top: 4px;
+    }
+
+    nav.sidebar .section-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #4a4a6a;
+      padding: 20px 20px 6px;
+    }
+
+    nav.sidebar ul {
+      list-style: none;
+      padding: 0 8px;
+    }
+
+    nav.sidebar ul li > a,
+    nav.sidebar ul li.placeholder {
+      display: block;
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      text-decoration: none;
+      color: #8888aa;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    nav.sidebar ul li > a:hover {
+      background: #1e1e2e;
+      color: #c0c0e0;
+    }
+
+    /* Only highlight the direct link of the active item, not its submenu */
+    nav.sidebar ul li.active > a {
+      background: #1e2a4a;
+      color: #7ab3ff;
+    }
+
+    nav.sidebar ul li.placeholder {
+      color: #3a3a5a;
+      cursor: default;
+      font-style: italic;
+    }
+
+    nav.sidebar ul li.placeholder::before {
+      content: '○  ';
+      font-size: 0.7rem;
+    }
+
+    /* Bullet only on top-level nav links, not submenu links */
+    nav.sidebar ul:not(.submenu) > li > a::before {
+      content: '●  ';
+      font-size: 0.7rem;
+      color: #5577aa;
+    }
+
+    /* ── Submenu ──────────────────────────────────────────────────── */
+    nav.sidebar ul.submenu {
+      display: none;          /* hidden by default                      */
+      list-style: none;
+      padding: 2px 0 8px 14px;
+      margin: 0;
+    }
+
+    /* Show submenu only when the parent li is active */
+    nav.sidebar ul li.active > ul.submenu {
+      display: block;
+    }
+
+    nav.sidebar ul.submenu > li > a {
+      display: block;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      text-decoration: none;
+      color: #6677aa;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    nav.sidebar ul.submenu > li > a::before {
+      content: '—  ';
+      font-size: 0.68rem;
+      color: #3a4a6a;
+    }
+
+    nav.sidebar ul.submenu > li > a:hover {
+      background: #1a1a2a;
+      color: #a0b8e8;
+    }
+
+    /* ── Main Content ─────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      padding: 60px 80px;
+      max-width: 960px;
+    }
+
+    .breadcrumb {
+      font-size: 0.78rem;
+      color: #4a4a6a;
+      margin-bottom: 20px;
+    }
+
+    .breadcrumb a {
+      color: #5577aa;
+      text-decoration: none;
+    }
+
+    .breadcrumb a:hover { color: #7ab3ff; }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #e0e0f4;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: #9898b8;
+      margin-bottom: 40px;
+      line-height: 1.5;
+    }
+
+    /* Section headers */
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #b0c4e8;
+      margin: 48px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #2a2a3d;
+    }
+
+    h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #a8b8d4;
+      margin: 28px 0 10px;
+    }
+
+    p {
+      font-size: 0.9rem;
+      line-height: 1.75;
+      color: #c0c0d8;
+      margin-bottom: 14px;
+    }
+
+    /* Callout / note boxes */
+    .note {
+      background: #141a28;
+      border-left: 3px solid #3355aa;
+      border-radius: 0 6px 6px 0;
+      padding: 14px 18px;
+      margin: 20px 0;
+      font-size: 0.85rem;
+      color: #b0bcd4;
+      line-height: 1.65;
+    }
+
+    .note strong {
+      color: #7ab3ff;
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Code blocks */
+    pre {
+      margin: 20px 0 28px;
+      border-radius: 8px;
+      border: 1px solid #22223a;
+      overflow-x: auto;
+    }
+
+    pre code.hljs {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      padding: 22px 24px;
+      border-radius: 8px;
+      background: #13131e !important;
+    }
+
+    /* Inline code */
+    code:not(.hljs) {
+      background: #1a1a2e;
+      color: #a0b8e8;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.82rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Byte diagram table */
+    table.byte-diagram {
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      margin: 16px 0 24px;
+    }
+
+    table.byte-diagram th {
+      background: #1a1a2e;
+      color: #6677aa;
+      font-weight: 600;
+      padding: 6px 14px;
+      border: 1px solid #2a2a3d;
+      text-align: center;
+    }
+
+    table.byte-diagram td {
+      padding: 6px 14px;
+      border: 1px solid #22223a;
+      color: #a0b0cc;
+      text-align: center;
+    }
+
+    table.byte-diagram tr:nth-child(even) td { background: #141420; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Left Navigation Sidebar ────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>DAW Features</h1>
+      <span>C Implementation Reference</span>
+    </div>
+
+    <div class="section-label">MIDI</div>
+    <ul>
+      <li class="active">
+        <a href="midi-sequencer.html">MIDI Sequencer</a>
+        <ul class="submenu">
+          <li><a href="#what-is">What Is a Sequencer?</a></li>
+          <li><a href="#data-structures">Data Structures</a></li>
+          <li><a href="#vlq-encoding">VLQ Encoding</a></li>
+          <li><a href="#song-data">Song Data</a></li>
+          <li><a href="#playback-engine">Playback Engine</a></li>
+          <li><a href="#putting-together">Putting It Together</a></li>
+          <li><a href="#logic-pro-model">Logic Pro: CoreAudio</a></li>
+          <li><a href="#ableton-model">Ableton Live</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">MIDI File Parser</li>
+      <li class="placeholder">MIDI Clock Sync</li>
+    </ul>
+
+    <div class="section-label">Audio Engine</div>
+    <ul>
+      <li class="placeholder">Audio Buffer Management</li>
+      <li class="placeholder">Sample Rate Conversion</li>
+      <li class="placeholder">Plugin Host (VST/AU)</li>
+    </ul>
+
+    <div class="section-label">Mixer</div>
+    <ul>
+      <li class="placeholder">Channel Strip</li>
+      <li class="placeholder">Signal Routing</li>
+      <li class="placeholder">Automation Lanes</li>
+    </ul>
+
+    <div class="section-label">Transport</div>
+    <ul>
+      <li class="placeholder">Playhead &amp; Tempo Map</li>
+      <li class="placeholder">Loop Points</li>
+    </ul>
+  </nav>
+
+  <!-- ── Main Content ───────────────────────────────────────────── -->
+  <main>
+
+    <div class="breadcrumb">
+      <a href="index.html">DAW Features</a> &rsaquo; MIDI &rsaquo; MIDI Sequencer
+    </div>
+
+    <h1>MIDI Sequencer</h1>
+    <p class="subtitle">
+      A MIDI sequencer reads a stream of MIDI events — each tagged with a
+      <em>delta time</em> — and fires them at the correct moment in time.
+      This page walks through a complete C implementation, from data structures
+      to the playback loop.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 1 — What Is a MIDI Sequencer?
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="what-is">1. What Is a MIDI Sequencer?</h2>
+
+    <p>
+      MIDI (Musical Instrument Digital Interface) is a protocol for sending
+      musical instructions — "play note 64 at velocity 80", "stop note 64" —
+      between devices or software modules. A MIDI <em>sequencer</em> is the
+      component responsible for storing those instructions and playing them back
+      in the correct time order.
+    </p>
+
+    <p>
+      Think of a MIDI sequence as a player-piano roll. Each hole in the roll is
+      a MIDI event. The roll advances at a steady speed, and a note fires
+      whenever a hole passes the reader. The <em>spacing between holes</em> is
+      the delta time.
+    </p>
+
+    <div class="note">
+      <strong>How Logic Pro does it</strong>
+      Logic Pro ties its sequencer to the CoreAudio render callback — a
+      high-priority audio thread that fires every ~5 ms (one buffer). Each
+      callback, the sequencer checks which MIDI events fall within the upcoming
+      buffer window and dispatches them with sample-accurate timing.
+      Our implementation uses a simpler <code>nanosleep</code> blocking loop so
+      the timing logic is easy to follow, but the core idea — decode delta time,
+      wait, fire event, repeat — is the same.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 2 — Data Structures
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="data-structures">2. Data Structures</h2>
+
+    <p>
+      Two structs model the entire song. <code>MidiEvent</code> represents a
+      single MIDI action and its timing offset. <code>MidiSong</code> is the
+      container that holds the array of events together with global timing
+      parameters.
+    </p>
+
+<pre><code class="language-c">/*
+ * midi_sequencer.h
+ *
+ * Data structures for a simple MIDI sequencer.
+ */
+
+#include &lt;stdint.h&gt;   /* uint8_t, uint16_t, uint32_t, uint64_t */
+#include &lt;stdlib.h&gt;   /* size_t                                 */
+#include &lt;stdio.h&gt;    /* printf (used in the send_midi stub)    */
+#include &lt;time.h&gt;     /* struct timespec, nanosleep             */
+
+
+/* ── MIDI Status Bytes ──────────────────────────────────────────────────────
+ *
+ * A MIDI status byte encodes two things in a single byte:
+ *
+ *   High nibble (bits 7-4) — the message type
+ *   Low  nibble (bits 3-0) — the MIDI channel (0-15)
+ *
+ *   0x80  =  Note Off  on channel 0   (1000 0000)
+ *   0x90  =  Note On   on channel 0   (1001 0000)
+ *
+ * We use channel 0 throughout this example.
+ */
+#define MIDI_NOTE_OFF  0x80
+#define MIDI_NOTE_ON   0x90
+
+
+/* ── MidiEvent ──────────────────────────────────────────────────────────────
+ *
+ * Each entry in the sequence is one MIDI event.  The key field is
+ * delta_vlq[]: it holds the *delta time* — how long to wait after the
+ * previous event before firing this one — encoded as a Variable-Length
+ * Quantity (VLQ).  See Section 3 for a full explanation of VLQ.
+ *
+ * Fields:
+ *   delta_vlq  Raw VLQ bytes for the delta time (1–4 bytes used).
+ *   vlq_len    How many bytes in delta_vlq[] are meaningful.
+ *   status     MIDI status byte: message type + channel (e.g. 0x90).
+ *   note       MIDI note number 0–127.  Middle C = 60, one semitone = +1.
+ *   velocity   How hard the note is struck, 0–127.
+ *              Velocity 0 on a Note On is treated as Note Off by convention.
+ */
+typedef struct {
+    uint8_t  delta_vlq[4];  /* VLQ-encoded delta time, up to 4 bytes      */
+    uint8_t  vlq_len;       /* number of bytes used in delta_vlq[]         */
+    uint8_t  status;        /* MIDI status byte (type | channel)           */
+    uint8_t  note;          /* MIDI note number  (0–127)                   */
+    uint8_t  velocity;      /* note velocity     (0–127, 0 = silent)       */
+} MidiEvent;
+
+
+/* ── MidiSong ───────────────────────────────────────────────────────────────
+ *
+ * The top-level container.  It bundles the event array with the two
+ * parameters needed to turn tick counts into real time:
+ *
+ *   ticks_per_beat  Resolution: how many ticks fit in one quarter note.
+ *                   480 is a common value in professional DAWs.
+ *
+ *   tempo_us        Microseconds per beat.  500 000 µs = 0.5 s = 120 BPM.
+ *                   Formula:  BPM = 60 000 000 / tempo_us
+ *
+ * Together they let the sequencer compute:
+ *   real_time_per_tick = tempo_us / ticks_per_beat   (microseconds)
+ */
+typedef struct {
+    uint16_t    ticks_per_beat; /* timing resolution (ticks per quarter note) */
+    uint32_t    tempo_us;       /* microseconds per beat (500000 = 120 BPM)   */
+    uint32_t    num_events;     /* total number of MidiEvent entries           */
+    MidiEvent  *events;         /* pointer to the flat event array             */
+} MidiSong;
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 3 — VLQ Encoding
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="vlq-encoding">3. Variable-Length Quantity (VLQ) Encoding</h2>
+
+    <p>
+      Delta times in MIDI are encoded as Variable-Length Quantities.  The
+      reason: most delta times are small (zero, or a few hundred ticks), but
+      occasionally a large gap is needed.  Using a fixed 4-byte integer wastes
+      space when the value is tiny.  VLQ solves this by using as few bytes as
+      necessary.
+    </p>
+
+    <h3>How VLQ works</h3>
+    <p>
+      Each byte contributes 7 bits of value data.  Bit 7 (the most-significant
+      bit) is a <em>continuation flag</em>:
+    </p>
+    <ul style="margin: 8px 0 16px 28px; font-size: 0.88rem; color: #b8b8d0; line-height: 1.9;">
+      <li><strong style="color:#a0b4e0;">Bit 7 = 1</strong> — more bytes follow</li>
+      <li><strong style="color:#a0b4e0;">Bit 7 = 0</strong> — this is the last (or only) byte</li>
+    </ul>
+
+    <p>Example: encoding the value <strong>480</strong> (one quarter note at 480 ticks/beat):</p>
+
+    <table class="byte-diagram">
+      <tr>
+        <th>Step</th><th>Value</th><th>Binary</th><th>VLQ byte</th><th>Meaning</th>
+      </tr>
+      <tr>
+        <td>480 decimal</td><td>480</td><td>0001 1110 0000</td><td>—</td><td>12 bits needed</td>
+      </tr>
+      <tr>
+        <td>Split into 7-bit groups</td><td>—</td><td>000 0011  |  110 0000</td><td>—</td><td>high 5 bits = 3, low 7 bits = 96</td>
+      </tr>
+      <tr>
+        <td>High byte (more follows)</td><td>3</td><td>0000 0011</td><td>0x83</td><td>set bit 7 → 1000 0011</td>
+      </tr>
+      <tr>
+        <td>Low byte (final)</td><td>96</td><td>0110 0000</td><td>0x60</td><td>bit 7 = 0, no continuation</td>
+      </tr>
+    </table>
+
+    <p>So 480 ticks encodes to the 2-byte sequence <code>0x83 0x60</code>.</p>
+
+<pre><code class="language-c">/* ── vlq_decode ─────────────────────────────────────────────────────────────
+ *
+ * Converts a VLQ byte sequence back into a plain 32-bit tick count.
+ *
+ * Algorithm:
+ *   Start with value = 0.
+ *   For each byte in the sequence (from most-significant to least):
+ *     1. Shift value left by 7 bits to make room for the next 7-bit group.
+ *     2. OR in the lower 7 bits of the current byte (mask off bit 7).
+ *
+ * Parameters:
+ *   buf  — pointer to the first VLQ byte
+ *   len  — number of bytes to consume (stored in MidiEvent.vlq_len)
+ *
+ * Returns: decoded tick count as uint32_t
+ *
+ * Example:  buf = {0x83, 0x60}, len = 2
+ *   i=0:  value = (0 << 7) | (0x83 & 0x7F) = 0x03  =   3
+ *   i=1:  value = (3 << 7) | (0x60 & 0x7F) = 0x1E0 = 480  ✓
+ */
+uint32_t vlq_decode(const uint8_t *buf, uint8_t len)
+{
+    uint32_t value = 0;
+    for (uint8_t i = 0; i &lt; len; i++) {
+        value = (value &lt;&lt; 7) | (buf[i] &amp; 0x7F);
+    }
+    return value;
+}
+
+
+/* ── vlq_encode ─────────────────────────────────────────────────────────────
+ *
+ * Converts a 32-bit tick count into its VLQ byte representation.
+ * Useful when building MidiEvent arrays programmatically.
+ *
+ * Algorithm:
+ *   1. Take the lowest 7 bits — this becomes the final (lowest) byte.
+ *   2. Shift the value right by 7, repeat for higher groups.
+ *   3. Set bit 7 on every byte except the last one.
+ *   4. Store bytes in big-endian order (most-significant first).
+ *
+ * Parameters:
+ *   value   — tick count to encode (max ~268 million with 4 bytes)
+ *   out_buf — destination array of at least 4 bytes
+ *   out_len — set to the number of bytes written
+ */
+void vlq_encode(uint32_t value, uint8_t *out_buf, uint8_t *out_len)
+{
+    /* Temporary buffer built in reverse (least-significant first) */
+    uint8_t tmp[4];
+    uint8_t i = 0;
+
+    do {
+        tmp[i++] = value &amp; 0x7F;  /* grab the lowest 7 bits            */
+        value  &gt;&gt;= 7;              /* shift them out, expose next group  */
+    } while (value &gt; 0);
+
+    *out_len = i;
+
+    /*
+     * Reverse into out_buf and set the continuation bit (bit 7)
+     * on every byte except the last one (index 0 in tmp = last byte).
+     */
+    for (uint8_t j = 0; j &lt; i; j++) {
+        uint8_t byte = tmp[i - 1 - j];
+        if (j &lt; i - 1) byte |= 0x80;   /* more bytes follow — set bit 7 */
+        out_buf[j] = byte;
+    }
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 4 — Song Data: Mary Had a Little Lamb
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="song-data">4. Song Data — Mary Had a Little Lamb</h2>
+
+    <p>
+      The melody is stored as a flat array of <code>MidiEvent</code> structs.
+      Each note requires two events: a <strong>Note On</strong> (start playing)
+      followed later by a <strong>Note Off</strong> (stop playing).
+    </p>
+
+    <p>
+      The delta time on a Note On event is the <em>gap since the previous
+      event</em> — usually 0 when notes don't overlap (the Note Off fires,
+      then immediately the next Note On fires).  The delta time on the Note Off
+      is the <em>duration of the note</em> in ticks.
+    </p>
+
+    <div class="note">
+      <strong>Note Numbers Used</strong>
+      C4 (middle C) = 60 &nbsp;|&nbsp; D4 = 62 &nbsp;|&nbsp;
+      E4 = 64 &nbsp;|&nbsp; G4 = 67
+      <br><br>
+      Timing at 480 ticks/beat, 120 BPM:
+      quarter note = 480 ticks = 500 ms &nbsp;|&nbsp;
+      half note = 960 ticks = 1 000 ms
+    </div>
+
+<pre><code class="language-c">/* ── Song Data: Mary Had a Little Lamb ─────────────────────────────────────
+ *
+ * Melody: E4  D4  C4  D4 | E4  E4  E4(h) | D4  D4  D4(h) | E4  G4  G4(h)
+ *
+ * Each note = 2 events: Note On (delta=0 from prev Note Off) +
+ *                        Note Off (delta = note duration in ticks).
+ *
+ * VLQ encodings used:
+ *   0   ticks  →  { 0x00 }        (1 byte, value = 0)
+ *   480 ticks  →  { 0x83, 0x60 }  (2 bytes, quarter note)
+ *   960 ticks  →  { 0x87, 0x40 }  (2 bytes, half note)
+ */
+static MidiEvent mary_events[] = {
+
+    /*  ── Phrase 1: E D C D ───────────────────────────── */
+
+    /* E4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  64, 80 },  /* delta=0,   Note On  E4 */
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 64,  0 },  /* delta=480, Note Off E4 */
+
+    /* D4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  62, 80 },  /* delta=0,   Note On  D4 */
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 62,  0 },  /* delta=480, Note Off D4 */
+
+    /* C4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  60, 80 },  /* delta=0,   Note On  C4 */
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 60,  0 },  /* delta=480, Note Off C4 */
+
+    /* D4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  62, 80 },  /* delta=0,   Note On  D4 */
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 62,  0 },  /* delta=480, Note Off D4 */
+
+    /*  ── Phrase 2: E E E(half) ───────────────────────── */
+
+    /* E4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  64, 80 },
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 64,  0 },
+
+    /* E4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  64, 80 },
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 64,  0 },
+
+    /* E4 HALF note — delta=960 (0x87 0x40) */
+    { {0x00},       1, MIDI_NOTE_ON,  64, 80 },  /* delta=0,   Note On  E4 */
+    { {0x87, 0x40}, 2, MIDI_NOTE_OFF, 64,  0 },  /* delta=960, Note Off E4 (2 beats) */
+
+    /*  ── Phrase 3: D D D(half) ───────────────────────── */
+
+    /* D4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  62, 80 },
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 62,  0 },
+
+    /* D4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  62, 80 },
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 62,  0 },
+
+    /* D4 HALF note */
+    { {0x00},       1, MIDI_NOTE_ON,  62, 80 },
+    { {0x87, 0x40}, 2, MIDI_NOTE_OFF, 62,  0 },
+
+    /*  ── Phrase 4: E G G(half) ───────────────────────── */
+
+    /* E4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  64, 80 },
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 64,  0 },
+
+    /* G4 quarter note */
+    { {0x00},       1, MIDI_NOTE_ON,  67, 80 },
+    { {0x83, 0x60}, 2, MIDI_NOTE_OFF, 67,  0 },
+
+    /* G4 HALF note */
+    { {0x00},       1, MIDI_NOTE_ON,  67, 80 },
+    { {0x87, 0x40}, 2, MIDI_NOTE_OFF, 67,  0 },
+};
+
+/*
+ * Wrap the event array in a MidiSong.
+ *
+ *   ticks_per_beat = 480   (industry standard: 480 ticks per quarter note)
+ *   tempo_us       = 500000  (500 000 µs per beat = 120 BPM)
+ *   num_events     = 26    (13 notes × 2 events each)
+ */
+static MidiSong mary_song = {
+    .ticks_per_beat = 480,
+    .tempo_us       = 500000,
+    .num_events     = sizeof(mary_events) / sizeof(mary_events[0]),
+    .events         = mary_events,
+};
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 5 — The Playback Engine
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="playback-engine">5. The Playback Engine</h2>
+
+    <p>
+      Three functions drive playback:
+    </p>
+    <ul style="margin: 8px 0 16px 28px; font-size: 0.88rem; color: #b8b8d0; line-height: 2;">
+      <li><code>send_midi()</code> — stub that represents your hardware/software MIDI output</li>
+      <li><code>ticks_to_ns()</code> — converts a tick count to a nanosecond sleep duration</li>
+      <li><code>sequencer_play()</code> — the main loop: decode → wait → fire → repeat</li>
+    </ul>
+
+<pre><code class="language-c">/* ── send_midi ──────────────────────────────────────────────────────────────
+ *
+ * In a real DAW this function would write bytes to:
+ *   • A hardware MIDI port (via CoreMIDI on macOS, ALSA on Linux, WinMM on Windows)
+ *   • A virtual MIDI bus to another software instrument
+ *   • An audio plugin's MIDI input buffer
+ *
+ * Here we just print to stdout so you can see what the sequencer produces.
+ *
+ * Parameters:
+ *   status    MIDI status byte (MIDI_NOTE_ON or MIDI_NOTE_OFF | channel)
+ *   note      MIDI note number 0–127
+ *   velocity  Velocity 0–127
+ */
+void send_midi(uint8_t status, uint8_t note, uint8_t velocity)
+{
+    const char *type = (status &amp; 0xF0) == MIDI_NOTE_ON  ? "Note On " :
+                       (status &amp; 0xF0) == MIDI_NOTE_OFF ? "Note Off" :
+                                                           "Unknown ";
+    int channel = status &amp; 0x0F;  /* isolate the low nibble for the channel number */
+
+    printf("[MIDI] %-8s  ch=%d  note=%3d  vel=%3d\n",
+           type, channel, note, velocity);
+}
+
+
+/* ── ticks_to_ns ────────────────────────────────────────────────────────────
+ *
+ * Converts a delta-time tick count into a nanosecond duration.
+ *
+ * The formula is:
+ *
+ *   ns = ticks × (tempo_us / ticks_per_beat) × 1000
+ *      = ticks × tempo_us × 1000 / ticks_per_beat
+ *
+ * Example at 120 BPM (tempo_us=500000), 480 ticks/beat:
+ *   480 ticks → 480 × 500000 × 1000 / 480 = 500 000 000 ns = 500 ms  ✓
+ *
+ * Note: we multiply before dividing to avoid integer truncation on small
+ * tick counts (e.g., a delta of 1 tick at 480 ticks/beat).
+ *
+ * Parameters:
+ *   ticks          — the decoded tick count
+ *   tempo_us       — microseconds per beat (from MidiSong)
+ *   ticks_per_beat — timing resolution      (from MidiSong)
+ *
+ * Returns: duration in nanoseconds as uint64_t
+ */
+uint64_t ticks_to_ns(uint32_t ticks, uint32_t tempo_us, uint16_t ticks_per_beat)
+{
+    return (uint64_t)ticks * (uint64_t)tempo_us * 1000ULL / ticks_per_beat;
+}
+
+
+/* ── sequencer_play ─────────────────────────────────────────────────────────
+ *
+ * The core playback loop.  For each event in the song:
+ *
+ *   1. Decode the VLQ delta time into a plain tick count.
+ *   2. Convert ticks to nanoseconds using the song's tempo.
+ *   3. Sleep for that duration (so time elapses between events).
+ *   4. Send the MIDI event to the output.
+ *
+ * The loop is intentionally simple — a straight linear walk through the
+ * event array.  A production sequencer would also handle:
+ *   • Tempo changes mid-song (MIDI meta-event 0xFF 0x51)
+ *   • Looping and loop points
+ *   • Pause / resume by tracking the current event index
+ *   • Multiple simultaneous tracks (merging events by absolute time)
+ *
+ * Parameters:
+ *   song — pointer to the MidiSong to play back
+ */
+void sequencer_play(const MidiSong *song)
+{
+    for (uint32_t i = 0; i &lt; song-&gt;num_events; i++) {
+
+        const MidiEvent *evt = &amp;song-&gt;events[i];
+
+        /* ── Step 1: Decode VLQ delta time ─────────────────────────────
+         *
+         * The raw VLQ bytes stored in the event are decoded into a plain
+         * 32-bit tick count here.  This is exactly what a MIDI file parser
+         * does when it reads track data from disk.
+         */
+        uint32_t ticks = vlq_decode(evt-&gt;delta_vlq, evt-&gt;vlq_len);
+
+        /* ── Step 2 &amp; 3: Wait for the delta time ───────────────────────
+         *
+         * Only sleep if there's actually a gap (delta &gt; 0).
+         * Delta = 0 means this event is simultaneous with the previous one
+         * — no sleep needed.
+         *
+         * nanosleep() is used for sub-millisecond precision.
+         * struct timespec splits the duration into whole seconds + leftover ns.
+         */
+        if (ticks &gt; 0) {
+            uint64_t ns = ticks_to_ns(ticks, song-&gt;tempo_us, song-&gt;ticks_per_beat);
+
+            struct timespec ts = {
+                .tv_sec  = (time_t)(ns / 1000000000ULL),   /* whole seconds    */
+                .tv_nsec = (long)  (ns % 1000000000ULL),   /* remaining nanos  */
+            };
+
+            nanosleep(&amp;ts, NULL);
+            /*
+             * nanosleep's second argument (NULL here) can be a pointer to a
+             * timespec that receives the remaining sleep time if interrupted
+             * by a signal.  For a real sequencer you would loop on EINTR
+             * to finish the sleep after a signal wakes you early.
+             */
+        }
+
+        /* ── Step 4: Fire the MIDI event ───────────────────────────────
+         *
+         * Now that the correct time has elapsed, send the event.
+         * This is where the synthesizer / instrument receives the message
+         * and begins (or stops) generating audio.
+         */
+        send_midi(evt-&gt;status, evt-&gt;note, evt-&gt;velocity);
+    }
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 6 — Putting It All Together
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="putting-together">6. Putting It All Together</h2>
+
+    <p>
+      The <code>main()</code> function below ties everything together.
+      Compile with <code>gcc midi_sequencer.c -o midi_sequencer</code>
+      and run — you'll see each MIDI event printed as it fires.
+    </p>
+
+<pre><code class="language-c">/* ── main ───────────────────────────────────────────────────────────────────
+ *
+ * Entry point.  Simply calls sequencer_play() with our hardcoded song.
+ *
+ * To compile on macOS / Linux:
+ *   gcc -Wall -o midi_sequencer midi_sequencer.c
+ *
+ * Expected output (abbreviated):
+ *   [MIDI] Note On   ch=0  note= 64  vel= 80    ← E4 starts
+ *   [MIDI] Note Off  ch=0  note= 64  vel=  0    ← E4 stops (500 ms later)
+ *   [MIDI] Note On   ch=0  note= 62  vel= 80    ← D4 starts (immediately)
+ *   ...
+ */
+int main(void)
+{
+    printf("Playing: Mary Had a Little Lamb\n");
+    printf("Tempo: 120 BPM  |  Resolution: %d ticks/beat\n\n",
+           mary_song.ticks_per_beat);
+
+    sequencer_play(&amp;mary_song);
+
+    printf("\nDone.\n");
+    return 0;
+}
+</code></pre>
+
+    <div class="note">
+      <strong>Complete File</strong>
+      The six code blocks above form a single compilable C file when combined
+      in order: includes &amp; defines → structs → vlq_decode / vlq_encode →
+      send_midi → ticks_to_ns → sequencer_play → song data → main.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 7 — How Logic Pro Does It: CoreAudio Render Callback
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="logic-pro-model">7. How Logic Pro Does It: CoreAudio Render Callback</h2>
+
+    <p>
+      Our sequencer uses <code>nanosleep</code> to wait between events — simple
+      and easy to follow, but not how a professional DAW works. Logic Pro (and
+      every other CoreAudio-based DAW on macOS) uses a fundamentally different
+      architecture called the <strong>pull model</strong>, driven by the
+      CoreAudio render callback.
+    </p>
+
+    <h3>The Problem with Sleep-Based Timing</h3>
+    <p>
+      <code>nanosleep</code> asks the OS scheduler to wake your thread after a
+      given duration. The OS does not guarantee precision — it can wake you
+      late by anywhere from a few microseconds to several milliseconds depending
+      on system load. At 120 BPM a quarter note is 500 ms, so a few ms of jitter
+      is tolerable for basic playback. But at higher tempos, or when tight
+      synchronization with audio is required (e.g., a plugin synthesizer that
+      must start rendering on the exact sample a note begins), sleep-based
+      timing falls apart.
+    </p>
+
+    <h3>CoreAudio's Pull Model</h3>
+    <p>
+      CoreAudio inverts the usual push relationship. Instead of your code
+      deciding when to produce audio, CoreAudio <em>pulls</em> audio from your
+      code on a strict schedule determined by the hardware. The sequence is:
+    </p>
+
+    <ol style="margin: 10px 0 18px 28px; font-size: 0.9rem; color: #c0c0d8; line-height: 2.1;">
+      <li>The audio hardware exhausts the current buffer of samples and needs more.</li>
+      <li>CoreAudio fires your <strong>render callback</strong> on a dedicated, high-priority real-time thread.</li>
+      <li>Your callback has a hard deadline — typically <strong>~5–10 ms</strong> (one buffer at 44.1 kHz with 256 samples) — to fill the output buffer with audio data and return.</li>
+      <li>CoreAudio delivers that buffer to the hardware and immediately schedules the next callback.</li>
+    </ol>
+
+    <p>
+      This callback fires with near-sample-accurate regularity because it is
+      slaved to the hardware clock, not the OS scheduler. The audio clock is
+      the most stable timebase on the system.
+    </p>
+
+    <h3>Where the MIDI Sequencer Fits In</h3>
+    <p>
+      In Logic Pro, the MIDI sequencer does not run its own thread. Instead, it
+      is driven <em>by</em> the render callback. Each time the callback fires,
+      the sequencer is asked: "what MIDI events fall within the time window
+      covered by this buffer?" The process looks like this:
+    </p>
+
+    <ol style="margin: 10px 0 18px 28px; font-size: 0.9rem; color: #c0c0d8; line-height: 2.1;">
+      <li>The callback receives the current <strong>sample time</strong> (an ever-increasing count of samples since playback started) and the <strong>buffer size</strong> in samples.</li>
+      <li>The sequencer converts sample time to a <strong>musical position</strong> (beats and ticks) using the tempo map.</li>
+      <li>It scans the event list for any events whose timestamp falls inside the window <code>[now, now + buffer_size)</code>.</li>
+      <li>Matching events are stamped with a <strong>sample-accurate offset</strong> within the buffer and dispatched to the instrument plugin's MIDI input queue.</li>
+      <li>The instrument plugin renders its audio for that buffer, starting the note at the exact sample the Note On was scheduled for.</li>
+    </ol>
+
+    <div class="note">
+      <strong>Key insight</strong>
+      The render callback advances the "clock" — the sequencer never sleeps or
+      polls. It simply reacts to each callback, processes the slice of the
+      timeline that corresponds to the current buffer, and returns. This is why
+      Logic Pro can achieve <strong>sample-accurate MIDI timing</strong> without
+      any dedicated timing thread.
+    </div>
+
+    <h3>The Render Callback Signature (C API)</h3>
+    <p>
+      At the lowest level, CoreAudio exposes this as a C function pointer called
+      <code>AURenderCallback</code>. You register it with an Audio Unit and
+      CoreAudio calls it every buffer cycle:
+    </p>
+
+<pre><code class="language-c">/*
+ * AURenderCallback — the function CoreAudio calls every buffer cycle.
+ *
+ * Parameters:
+ *   inRefCon          Pointer to your own data (e.g. your sequencer state).
+ *   ioActionFlags     Flags the host and plugin can set to communicate state.
+ *   inTimeStamp       The sample time and host time of the START of this buffer.
+ *                     inTimeStamp->mSampleTime is the key field for sequencing.
+ *   inBusNumber       Which audio bus is being rendered (ignored here).
+ *   inNumberFrames    How many samples (frames) to fill — your buffer size.
+ *   ioData            The audio buffer list to write output samples into.
+ *
+ * This callback runs on a REAL-TIME THREAD. You must never:
+ *   - Allocate memory (malloc/free)
+ *   - Take a mutex or lock
+ *   - Call any blocking system call (including nanosleep!)
+ *   - Log to the console
+ * Violating these rules causes audio dropouts (the dreaded "xrun").
+ */
+OSStatus MyRenderCallback(
+    void                        *inRefCon,
+    AudioUnitRenderActionFlags  *ioActionFlags,
+    const AudioTimeStamp        *inTimeStamp,
+    UInt32                       inBusNumber,
+    UInt32                       inNumberFrames,
+    AudioBufferList             *ioData)
+{
+    MySequencerState *seq = (MySequencerState *)inRefCon;
+
+    /* ── Step 1: Determine the time window this buffer covers ───────
+     *
+     * mSampleTime is the index of the FIRST sample in this buffer.
+     * The window is [mSampleTime, mSampleTime + inNumberFrames).
+     */
+    double buffer_start = inTimeStamp->mSampleTime;
+    double buffer_end   = buffer_start + inNumberFrames;
+
+    /* ── Step 2: Convert sample positions to ticks ──────────────────
+     *
+     * sample_rate    = e.g. 44100 Hz
+     * tempo_us       = microseconds per beat (e.g. 500000 = 120 BPM)
+     * ticks_per_beat = e.g. 480
+     *
+     * ticks_per_sample = ticks_per_beat / (sample_rate * tempo_us / 1e6)
+     *                  = ticks_per_beat * 1e6 / (sample_rate * tempo_us)
+     */
+    double ticks_per_sample = (double)seq->ticks_per_beat * 1e6
+                              / (seq->sample_rate * (double)seq->tempo_us);
+
+    double tick_start = buffer_start * ticks_per_sample;
+    double tick_end   = buffer_end   * ticks_per_sample;
+
+    /* ── Step 3: Fire any MIDI events that fall in this window ──────
+     *
+     * Walk the event list from the current playback position.
+     * Any event whose absolute tick time is in [tick_start, tick_end)
+     * gets dispatched now, with its sample offset inside the buffer.
+     */
+    while (seq->next_event < seq->song->num_events) {
+
+        MidiEvent *evt     = &seq->song->events[seq->next_event];
+        double     evt_tick = seq->accumulated_ticks
+                             + vlq_decode(evt->delta_vlq, evt->vlq_len);
+
+        if (evt_tick >= tick_end) break;  /* event is in a future buffer */
+
+        /* Calculate which sample within this buffer the event falls on */
+        double sample_offset = (evt_tick - tick_start) / ticks_per_sample;
+
+        /* Dispatch the event to the instrument with its sample offset.
+         * The instrument uses this offset to start audio generation at
+         * the exact sample, not just at the start of the buffer. */
+        send_midi_at_offset(evt->status, evt->note, evt->velocity,
+                            (UInt32)sample_offset);
+
+        seq->accumulated_ticks += vlq_decode(evt->delta_vlq, evt->vlq_len);
+        seq->next_event++;
+    }
+
+    /* ── Step 4: Render audio into ioData ───────────────────────────
+     *
+     * (In a real system the instrument plugin would do this. The
+     *  sequencer's job above is only to schedule MIDI events.) */
+
+    return noErr;
+}
+</code></pre>
+
+    <div class="note">
+      <strong>Modern API: AUAudioUnit.renderBlock</strong>
+      Apple's modern Objective-C/Swift API wraps the C callback in the
+      <code>renderBlock</code> property of <code>AUAudioUnit</code>. The
+      concept is identical — it is still a pull model fired once per buffer
+      by the hardware clock — but the interface is safer and easier to compose
+      into an <code>AVAudioEngine</code> node graph.
+    </div>
+
+    <h3>Apple Documentation</h3>
+    <p>The following Apple resources cover the CoreAudio render model in depth:</p>
+
+    <table class="byte-diagram" style="width: 100%; margin-top: 16px;">
+      <tr>
+        <th style="text-align:left; width:32%;">Resource</th>
+        <th style="text-align:left;">What It Covers</th>
+      </tr>
+      <tr>
+        <td><a href="https://developer.apple.com/library/archive/documentation/MusicAudio/Conceptual/CoreAudioOverview/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Core Audio Overview
+        </a></td>
+        <td>Architecture, pull model, framework layers. The best starting point.</td>
+      </tr>
+      <tr>
+        <td><a href="https://developer.apple.com/library/archive/documentation/MusicAudio/Conceptual/AudioUnitProgrammingGuide/TheAudioUnit/TheAudioUnit.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Audio Unit Programming Guide
+        </a></td>
+        <td>Render callbacks, scopes, elements, and the pull-model processing graph in detail.</td>
+      </tr>
+      <tr>
+        <td><a href="https://developer.apple.com/documentation/audiotoolbox/aurendercallback"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          AURenderCallback (API ref)
+        </a></td>
+        <td>The C function-pointer type registered with an Audio Unit as a render callback.</td>
+      </tr>
+      <tr>
+        <td><a href="https://developer.apple.com/documentation/audiotoolbox/auaudiounit/renderblock"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          AUAudioUnit.renderBlock (API ref)
+        </a></td>
+        <td>The modern Obj-C/Swift equivalent of <code>AURenderCallback</code>.</td>
+      </tr>
+      <tr>
+        <td><a href="https://developer.apple.com/documentation/avfaudio/avaudioengine"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          AVAudioEngine (API ref)
+        </a></td>
+        <td>High-level node graph API built on top of the render callback model.</td>
+      </tr>
+      <tr>
+        <td><a href="https://developer.apple.com/videos/play/wwdc2015/507/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          WWDC 2015 — What's New in Core Audio
+        </a></td>
+        <td>Video session covering AVAudioEngine, sequencing, and real-time audio patterns.</td>
+      </tr>
+    </table>
+
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 8 — How Ableton Live Does It
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="ableton-model">8. How Ableton Live Does It</h2>
+
+    <p>
+      Ableton Live targets macOS, Windows, and Linux, so it cannot rely on
+      CoreAudio alone. Instead it uses a platform-abstraction strategy: the
+      MIDI scheduling logic is the same everywhere, but the underlying audio
+      callback it is driven by differs per OS. On macOS that callback is a
+      CoreAudio render callback; on Windows it is an ASIO <code>bufferSwitch</code>
+      callback. On both platforms, MIDI events are delivered to instrument
+      plugins using the VST event model.
+    </p>
+
+    <div class="note">
+      <strong>A note on terminology</strong>
+      <strong>ASIO</strong> (Audio Stream I/O) and <strong>VST</strong> (Virtual
+      Studio Technology) are both Steinberg standards, but they are separate
+      things. ASIO is a low-latency <em>audio driver protocol</em> — it is how
+      Live talks to the sound card on Windows. VST is a <em>plugin format</em>
+      — it is how Live talks to instrument and effect plugins on any platform.
+      The two work together in Windows but serve completely different roles.
+    </div>
+
+    <h3>macOS: CoreAudio + Ableton Link's HostTimeFilter</h3>
+    <p>
+      On macOS, Live uses a CoreAudio render callback in the same way described
+      in Section 7 — the hardware clock fires the callback, and Live advances
+      its sequencer once per buffer. The difference from Logic Pro is that Live
+      also integrates <strong>Ableton Link</strong>, its cross-device
+      synchronization protocol. Link adds a layer called
+      <code>HostTimeFilter</code> between the raw CoreAudio timestamp and Live's
+      internal beat clock.
+    </p>
+    <p>
+      The problem <code>HostTimeFilter</code> solves: CoreAudio's
+      <code>inTimeStamp.mHostTime</code> is the system clock time at which the
+      buffer will reach the hardware. In theory this arrives at perfectly
+      regular intervals. In practice, OS scheduling jitter means the gap between
+      callbacks fluctuates slightly. If Live mapped beat time directly to
+      <code>mHostTime</code>, that jitter would cause the tempo to appear to
+      waver when seen by other Link-connected devices. <code>HostTimeFilter</code>
+      runs a linear regression over recent callback timestamps to produce a
+      smooth, jitter-corrected estimate of the hardware clock rate, which Live
+      uses as its master timebase.
+    </p>
+
+<pre><code class="language-cpp">/*
+ * Simplified sketch of Ableton Link's HostTimeFilter.
+ * The real implementation is in the open-source Link SDK.
+ *
+ * Problem: CoreAudio fires our callback at intervals that should be
+ * exactly (bufferSize / sampleRate) seconds apart, but OS jitter
+ * makes each interval slightly different.
+ *
+ * Solution: keep a rolling history of (invokeCount, hostTime) pairs
+ * and fit a line through them. The slope of that line is our best
+ * estimate of the true hardware clock rate, free of per-callback jitter.
+ */
+class HostTimeFilter {
+public:
+    /*
+     * Call once per audio callback with:
+     *   sampleTime  — the callback count (or mSampleTime from CoreAudio)
+     *   hostTime    — mHostTime from the CoreAudio AudioTimeStamp,
+     *                 converted to seconds
+     *
+     * Returns a smoothed host time estimate for this sample position.
+     * Use this instead of the raw mHostTime when mapping to beat time.
+     */
+    double sampleTimeToHostTime(double sampleTime, double hostTime) {
+        m_history.push_back({sampleTime, hostTime});
+        if (m_history.size() > kHistorySize)
+            m_history.pop_front();
+
+        /* Linear regression: find slope (hostTime per sample) and intercept */
+        auto [slope, intercept] = linearRegression(m_history);
+
+        /* Return the smoothed host time at sampleTime */
+        return slope * sampleTime + intercept;
+    }
+private:
+    static constexpr size_t kHistorySize = 512;
+    std::deque&lt;std::pair&lt;double,double&gt;&gt; m_history;
+};
+</code></pre>
+
+    <h3>Windows: The ASIO <code>bufferSwitch</code> Callback</h3>
+    <p>
+      On Windows, CoreAudio does not exist. The professional low-latency
+      alternative is <strong>ASIO</strong>, developed by Steinberg. ASIO
+      bypasses Windows' standard audio stack (WDM/WASAPI) entirely and
+      communicates directly with hardware drivers, achieving latencies of
+      1–3 ms compared to the 30–200 ms typical of Windows MME drivers.
+    </p>
+    <p>
+      ASIO uses a <strong>double-buffer scheme</strong>: two identically-sized
+      buffers (A and B) alternate. While the hardware plays buffer A, Live fills
+      buffer B. When the hardware finishes A it fires the
+      <code>bufferSwitch</code> callback, which signals Live to swap roles: now
+      the hardware plays B while Live fills A. This callback is the Windows
+      equivalent of CoreAudio's render callback — it is the heartbeat that
+      drives the sequencer.
+    </p>
+
+<pre><code class="language-cpp">/*
+ * ASIO bufferSwitch callback — the Windows equivalent of CoreAudio's
+ * AURenderCallback.  The ASIO driver calls this whenever a new audio
+ * buffer is needed.
+ *
+ * Parameters:
+ *   doubleBufferIndex  0 = buffer A is now ready; 1 = buffer B is ready.
+ *                      Fill the OUTPUT buffer at this index with audio.
+ *   directProcess      ASIOTrue  → process immediately (interrupt context).
+ *                      ASIOFalse → the driver will call ASIOOutputReady()
+ *                                  when it is safe to process.
+ *
+ * CRITICAL CONSTRAINTS (same as CoreAudio render callback):
+ *   - No memory allocation
+ *   - No blocking calls
+ *   - No mutexes (unless lock-free)
+ *   - Must return before the hardware exhausts the buffer
+ *
+ * ASIO is stricter than CoreAudio: on many drivers this callback runs
+ * at actual hardware interrupt level (ring 0 proximity), not just a
+ * high-priority user-space thread.
+ */
+void MyASIOCallbacks::bufferSwitch(long doubleBufferIndex, ASIOBool directProcess)
+{
+    /*
+     * ASIOGetSamplePosition() returns:
+     *   sPos.samples  — the sample counter at the START of this buffer
+     *   sPos.timeCode — the host time (system clock) at that moment
+     *
+     * This is the ASIO equivalent of CoreAudio's inTimeStamp.mSampleTime
+     * and mHostTime.  Live uses these to anchor its beat clock to the
+     * hardware, just as it does with CoreAudio's AudioTimeStamp on macOS.
+     */
+    ASIOTime timeInfo;
+    memset(&amp;timeInfo, 0, sizeof(timeInfo));
+    ASIOGetSamplePosition(&amp;timeInfo.timeInfo.samplePosition,
+                          &amp;timeInfo.timeInfo.systemTime);
+
+    double buffer_start_sample = ASIO64toDouble(timeInfo.timeInfo.samplePosition);
+
+    /* From here the logic is identical to the CoreAudio path:
+     * convert sample position → ticks → scan event list → dispatch events. */
+    advanceSequencer(buffer_start_sample, g_bufferSize);
+
+    /* Then render audio into ASIOBufferInfo[doubleBufferIndex].buffers[...] */
+}
+</code></pre>
+
+    <h3>Delivering MIDI to Plugins: The VST Event Model</h3>
+    <p>
+      Once Live's sequencer determines which MIDI events fall in the current
+      buffer — whether that buffer was triggered by CoreAudio or ASIO — it
+      needs to pass those events to instrument plugins with sample-accurate
+      timing. This is where the VST plugin format comes in, and it works the
+      same way on both macOS and Windows.
+    </p>
+    <p>
+      The key insight is that MIDI events are not sent to plugins as they
+      happen in real time. Instead, <em>all</em> events for the current buffer
+      are bundled together and handed to the plugin at the start of each
+      buffer cycle. Each event carries a <strong>sample offset</strong> field
+      that tells the plugin exactly which sample within the buffer the event
+      should take effect. This gives the plugin the information it needs to
+      start generating audio at the precise correct sample.
+    </p>
+
+    <h3>VST2: <code>deltaFrames</code></h3>
+
+<pre><code class="language-cpp">/*
+ * VST2 VstMidiEvent — how a host passes a MIDI event to a plugin.
+ *
+ * The host calls processEvents() on the plugin BEFORE calling process()
+ * for the current buffer.  The plugin stores the events internally and
+ * applies each one at the correct sample offset during process().
+ */
+struct VstMidiEvent {
+    VstInt32  type;             /* always kVstMidiType (=1) for MIDI events  */
+    VstInt32  byteSize;         /* size of this struct = 24 bytes            */
+
+    VstInt32  deltaFrames;      /* THE KEY FIELD.
+                                 * Sample offset from the start of the current
+                                 * audio buffer at which this event occurs.
+                                 *
+                                 * 0               = fires on the first sample
+                                 * bufferSize - 1  = fires on the last sample
+                                 *
+                                 * A Note On with deltaFrames=128 in a 512-sample
+                                 * buffer means: start generating audio at
+                                 * sample index 128 within this block. */
+
+    VstInt32  flags;            /* kVstMidiEventIsRealtime if from live input  */
+    VstInt32  noteLength;       /* note duration in samples (0 if unknown)     */
+    VstInt32  noteOffset;       /* offset into note for legato (usually 0)     */
+    char      midiData[4];      /* byte[0]=status, byte[1]=note, byte[2]=vel   */
+    char      detune;           /* fine tuning -64 to +63 cents               */
+    char      noteOffVelocity;
+    char      reserved1;
+    char      reserved2;
+};
+
+/*
+ * Example: Live dispatches a Note On for E4 at sample 128 of a 512-sample buffer.
+ *
+ * The sequencer determined that 128 samples into the current buffer
+ * corresponds to the beat position where this event is scheduled.
+ */
+VstMidiEvent note_on = {
+    .type         = kVstMidiType,
+    .byteSize     = sizeof(VstMidiEvent),
+    .deltaFrames  = 128,          /* fires at sample 128 within this buffer */
+    .flags        = 0,
+    .midiData     = { 0x90, 64, 80, 0 },  /* Note On, E4, velocity 80      */
+};
+</code></pre>
+
+    <h3>VST3: <code>sampleOffset</code></h3>
+    <p>
+      VST3 replaces the raw MIDI byte arrays with typed event structures and
+      renames <code>deltaFrames</code> to <code>sampleOffset</code>, but the
+      concept is identical. Events are passed via an <code>IEventList</code>
+      in the <code>ProcessData</code> struct that the host fills before each
+      <code>process()</code> call.
+    </p>
+
+<pre><code class="language-cpp">/*
+ * VST3 Vst::Event — the modern replacement for VstMidiEvent.
+ *
+ * The host adds events to an IEventList and passes it to the plugin
+ * inside ProcessData before calling IAudioProcessor::process().
+ */
+namespace Steinberg::Vst {
+
+struct Event {
+    int32   busIndex;       /* which event bus (usually 0)                    */
+    int32   sampleOffset;   /* THE KEY FIELD — same concept as VST2's
+                             * deltaFrames.  Sample position within the current
+                             * buffer at which this event fires.
+                             * Must satisfy: 0 &lt;= sampleOffset &lt; numSamples   */
+    TQuarterNotes ppqPosition; /* position in quarter notes from song start   */
+    uint16  flags;
+    uint16  type;           /* kNoteOnEvent, kNoteOffEvent, etc.              */
+
+    union {
+        NoteOnEvent  noteOn;    /* for type == kNoteOnEvent  */
+        NoteOffEvent noteOff;   /* for type == kNoteOffEvent */
+        /* ... other event types (poly pressure, MIDI CC, etc.) */
+    };
+};
+
+struct NoteOnEvent {
+    int16   channel;    /* MIDI channel 0–15            */
+    int16   pitch;      /* MIDI note number 0–127       */
+    float   tuning;     /* fine tuning in cents         */
+    float   velocity;   /* 0.0–1.0 (normalized)         */
+    int32   length;     /* note length in samples        */
+    int32   noteId;     /* unique ID for this note instance, used to
+                         * match a later NoteOffEvent exactly */
+};
+
+} // namespace Steinberg::Vst
+
+/*
+ * Host-side: how Live adds a Note On event to the list before process().
+ *
+ * IEventList* outputEvents is provided by the host in ProcessData.
+ */
+Vst::Event evt = {};
+evt.type               = Vst::Event::kNoteOnEvent;
+evt.sampleOffset       = 128;       /* same as deltaFrames=128 in VST2        */
+evt.noteOn.pitch       = 64;        /* E4                                     */
+evt.noteOn.velocity    = 80.0f / 127.0f;  /* normalized to 0.0–1.0           */
+evt.noteOn.channel     = 0;
+evt.noteOn.noteId      = 42;        /* unique ID matched by the Note Off later */
+
+outputEvents-&gt;addEvent(evt);
+</code></pre>
+
+    <div class="note">
+      <strong>The unified concept across all three models</strong>
+      CoreAudio's <code>AURenderCallback</code>, ASIO's <code>bufferSwitch</code>,
+      and the VST2/VST3 event model all express the same idea: MIDI events are
+      not fired in real time — they are scheduled as sample offsets within a
+      buffer. The audio callback defines the buffer window; the sequencer
+      populates it; the plugin consumes it. The platform changes, the pattern
+      does not.
+    </div>
+
+    <h3>How the Three Models Compare</h3>
+
+    <table class="byte-diagram" style="width:100%; margin-top:16px;">
+      <tr>
+        <th style="text-align:left; width:20%;">Aspect</th>
+        <th style="text-align:left; width:26%;">Logic Pro (CoreAudio)</th>
+        <th style="text-align:left; width:27%;">Live on macOS (CoreAudio)</th>
+        <th style="text-align:left; width:27%;">Live on Windows (ASIO)</th>
+      </tr>
+      <tr>
+        <td>Audio callback</td>
+        <td><code>AURenderCallback</code></td>
+        <td><code>AURenderCallback</code></td>
+        <td>ASIO <code>bufferSwitch</code></td>
+      </tr>
+      <tr>
+        <td>Hardware timestamp</td>
+        <td><code>inTimeStamp.mHostTime</code></td>
+        <td><code>mHostTime</code> + Link HostTimeFilter</td>
+        <td><code>ASIOGetSamplePosition()</code></td>
+      </tr>
+      <tr>
+        <td>Callback context</td>
+        <td>High-priority user thread</td>
+        <td>High-priority user thread</td>
+        <td>Hardware interrupt (driver-dependent)</td>
+      </tr>
+      <tr>
+        <td>Plugin format (macOS)</td>
+        <td>Audio Unit (AU)</td>
+        <td>VST2 / VST3 / AU</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Plugin format (Windows)</td>
+        <td>—</td>
+        <td>—</td>
+        <td>VST2 / VST3</td>
+      </tr>
+      <tr>
+        <td>MIDI sample offset field</td>
+        <td>AU: <code>sampleOffset</code> in render callback</td>
+        <td>VST2: <code>deltaFrames</code><br>VST3: <code>sampleOffset</code></td>
+        <td>VST2: <code>deltaFrames</code><br>VST3: <code>sampleOffset</code></td>
+      </tr>
+      <tr>
+        <td>Jitter correction</td>
+        <td>None (CoreAudio is authoritative)</td>
+        <td>Link HostTimeFilter (linear regression)</td>
+        <td>Link HostTimeFilter (linear regression)</td>
+      </tr>
+    </table>
+
+    <h3>Ableton and Steinberg Documentation</h3>
+
+    <table class="byte-diagram" style="width:100%; margin-top:16px;">
+      <tr>
+        <th style="text-align:left; width:32%;">Resource</th>
+        <th style="text-align:left;">What It Covers</th>
+      </tr>
+      <tr>
+        <td><a href="https://ableton.github.io/link/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Ableton Link Documentation
+        </a></td>
+        <td>Beat/tempo synchronization protocol; reveals Live's internal clock model including HostTimeFilter.</td>
+      </tr>
+      <tr>
+        <td><a href="https://github.com/Ableton/link"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Ableton Link — GitHub (C++ source)
+        </a></td>
+        <td>Open-source C++ implementation. HostTimeFilter and clock abstraction code is here.</td>
+      </tr>
+      <tr>
+        <td><a href="https://help.ableton.com/hc/en-us/articles/360003149240-Using-an-ASIO-audio-driver-on-Windows"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Using an ASIO Driver on Windows — Ableton
+        </a></td>
+        <td>Official guide confirming ASIO as Live's primary low-latency audio path on Windows.</td>
+      </tr>
+      <tr>
+        <td><a href="https://steinbergmedia.github.io/vst3_dev_portal/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          VST3 Developer Portal — Steinberg
+        </a></td>
+        <td>Main hub for VST3 SDK documentation, architecture guides, and API reference.</td>
+      </tr>
+      <tr>
+        <td><a href="https://steinbergmedia.github.io/vst3_doc/vstinterfaces/structSteinberg_1_1Vst_1_1Event.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          VST3 <code>Vst::Event</code> struct — Steinberg
+        </a></td>
+        <td>API reference for the Event struct, including the <code>sampleOffset</code> field.</td>
+      </tr>
+      <tr>
+        <td><a href="https://steinbergmedia.github.io/vst3_doc/vstinterfaces/structSteinberg_1_1Vst_1_1ProcessData.html"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          VST3 <code>ProcessData</code> struct — Steinberg
+        </a></td>
+        <td>The container passed to every <code>process()</code> call, holding events, buffers, and context.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.steinberg.net/developers/"
+               target="_blank" style="color:#7ab3ff; text-decoration:none;">
+          Steinberg Developers Hub
+        </a></td>
+        <td>Index of all Steinberg SDKs including VST3, ASIO, and ARA.</td>
+      </tr>
+    </table>
+
+  </main>
+
+</body>
+</html>
