@@ -234,6 +234,20 @@
           <li><a href="midi-sequencer.html#rtos-model">RTOS Linux</a></li>
         </ul>
       </li>
+      <li>
+        <a href="stm32-midi-player.html">STM32 MIDI Player</a>
+        <ul class="submenu">
+          <li><a href="stm32-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32-midi-player.html#design-decisions">Design Decisions</a></li>
+          <li><a href="stm32-midi-player.html#hardware">Hardware Design</a></li>
+          <li><a href="stm32-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32-midi-player.html#code-parser">MIDI File Parser</a></li>
+          <li><a href="stm32-midi-player.html#code-sequencer">Sequencer Engine</a></li>
+          <li><a href="stm32-midi-player.html#code-synth">Synthesizer</a></li>
+          <li><a href="stm32-midi-player.html#code-audio">SAI Audio Output</a></li>
+          <li><a href="stm32-midi-player.html#code-transport">Transport Controls</a></li>
+        </ul>
+      </li>
       <li class="placeholder">MIDI File Parser</li>
       <li class="placeholder">MIDI Clock Sync</li>
     </ul>
@@ -278,6 +292,12 @@
         <span class="tag">MIDI</span>
         <h3>MIDI Sequencer</h3>
         <p>Read VLQ delta times and play Note On/Off events from a hardcoded MidiSong struct.</p>
+      </a>
+
+      <a class="card" href="stm32-midi-player.html">
+        <span class="tag">Embedded</span>
+        <h3>STM32N657X0 MIDI Player</h3>
+        <p>SD card file reading, wavetable synthesis, SAI/I2S output, and full CubeMX config on Cortex-M55.</p>
       </a>
 
       <div class="card placeholder">

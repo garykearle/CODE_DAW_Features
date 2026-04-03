@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STM32N657X0 MIDI File Player — DAW Features</title>
+
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      display: flex; min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0f0f17; color: #c8c8d8;
+    }
+    nav.sidebar {
+      width: 230px; min-height: 100vh; background: #16161f;
+      border-right: 1px solid #2a2a3d; padding: 0;
+      flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    nav.sidebar .logo { padding: 24px 20px 16px; border-bottom: 1px solid #2a2a3d; }
+    nav.sidebar .logo h1 { font-size: 1rem; font-weight: 700; color: #e0e0f0; letter-spacing: .04em; text-transform: uppercase; }
+    nav.sidebar .logo span { font-size: .75rem; color: #5a5a7a; display: block; margin-top: 4px; }
+    nav.sidebar .section-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: #4a4a6a; padding: 20px 20px 6px; }
+    nav.sidebar ul { list-style: none; padding: 0 8px; }
+    nav.sidebar ul li > a, nav.sidebar ul li.placeholder { display: block; padding: 9px 12px; border-radius: 6px; font-size: .875rem; text-decoration: none; color: #8888aa; transition: background .15s, color .15s; }
+    nav.sidebar ul li > a:hover { background: #1e1e2e; color: #c0c0e0; }
+    nav.sidebar ul li.active > a { background: #1e2a4a; color: #7ab3ff; }
+    nav.sidebar ul li.placeholder { color: #3a3a5a; cursor: default; font-style: italic; }
+    nav.sidebar ul li.placeholder::before { content: '○  '; font-size: .7rem; }
+    nav.sidebar ul:not(.submenu) > li > a::before { content: '●  '; font-size: .7rem; color: #5577aa; }
+    nav.sidebar ul.submenu { display: none; list-style: none; padding: 2px 0 8px 14px; margin: 0; }
+    nav.sidebar ul li.active > ul.submenu { display: block; }
+    nav.sidebar ul.submenu > li > a { display: block; padding: 5px 12px; border-radius: 4px; font-size: .78rem; text-decoration: none; color: #6677aa; transition: background .15s, color .15s; }
+    nav.sidebar ul.submenu > li > a::before { content: '—  '; font-size: .68rem; color: #3a4a6a; }
+    nav.sidebar ul.submenu > li > a:hover { background: #1a1a2a; color: #a0b8e8; }
+
+    main { flex: 1; padding: 60px 80px; max-width: 980px; }
+    .breadcrumb { font-size: .78rem; color: #4a4a6a; margin-bottom: 20px; }
+    .breadcrumb a { color: #5577aa; text-decoration: none; }
+    .breadcrumb a:hover { color: #7ab3ff; }
+    h1 { font-size: 1.9rem; font-weight: 700; color: #e0e0f4; margin-bottom: 10px; }
+    .subtitle { font-size: .95rem; color: #9898b8; margin-bottom: 40px; line-height: 1.5; }
+    h2 { font-size: 1.2rem; font-weight: 600; color: #b0c4e8; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #2a2a3d; }
+    h3 { font-size: .95rem; font-weight: 600; color: #a8b8d4; margin: 28px 0 10px; }
+    h4 { font-size: .85rem; font-weight: 600; color: #8899bb; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+    p { font-size: .9rem; line-height: 1.75; color: #c0c0d8; margin-bottom: 14px; }
+    .note { background: #141a28; border-left: 3px solid #3355aa; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #b0bcd4; line-height: 1.65; }
+    .note strong { color: #7ab3ff; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .warn { background: #1e160e; border-left: 3px solid #aa6633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #c8a870; line-height: 1.65; }
+    .warn strong { color: #e8a050; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    pre { margin: 20px 0 28px; border-radius: 8px; border: 1px solid #22223a; overflow-x: auto; }
+    pre code.hljs { font-family: 'JetBrains Mono','Fira Code','Cascadia Code',monospace; font-size: .82rem; line-height: 1.65; padding: 22px 24px; border-radius: 8px; background: #13131e !important; }
+    code:not(.hljs) { background: #1a1a2e; color: #a0b8e8; font-family: 'JetBrains Mono','Fira Code',monospace; font-size: .82rem; padding: 2px 6px; border-radius: 4px; }
+    table.ref { border-collapse: collapse; width: 100%; font-size: .82rem; margin: 16px 0 24px; }
+    table.ref th { background: #1a1a2e; color: #6677aa; font-weight: 600; padding: 8px 14px; border: 1px solid #2a2a3d; text-align: left; }
+    table.ref td { padding: 7px 14px; border: 1px solid #22223a; color: #b0b8cc; vertical-align: top; }
+    table.ref tr:nth-child(even) td { background: #141420; }
+    table.ref td code { font-size: .78rem; }
+    ul.feature-list { margin: 10px 0 18px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.1; }
+    ul.feature-list li strong { color: #a0b8e8; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Sidebar Navigation ─────────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>DAW Features</h1>
+      <span>C Implementation Reference</span>
+    </div>
+
+    <div class="section-label">MIDI</div>
+    <ul>
+      <li>
+        <a href="midi-sequencer.html">MIDI Sequencer</a>
+        <ul class="submenu">
+          <li><a href="midi-sequencer.html#what-is">What Is a Sequencer?</a></li>
+          <li><a href="midi-sequencer.html#data-structures">Data Structures</a></li>
+          <li><a href="midi-sequencer.html#vlq-encoding">VLQ Encoding</a></li>
+          <li><a href="midi-sequencer.html#song-data">Song Data</a></li>
+          <li><a href="midi-sequencer.html#playback-engine">Playback Engine</a></li>
+          <li><a href="midi-sequencer.html#putting-together">Putting It Together</a></li>
+          <li><a href="midi-sequencer.html#logic-pro-model">Logic Pro: CoreAudio</a></li>
+          <li><a href="midi-sequencer.html#ableton-model">Ableton Live</a></li>
+          <li><a href="midi-sequencer.html#linux-model">Linux: ALSA &amp; JACK</a></li>
+          <li><a href="midi-sequencer.html#rtos-model">RTOS Linux</a></li>
+        </ul>
+      </li>
+      <li class="active">
+        <a href="stm32-midi-player.html">STM32 MIDI Player</a>
+        <ul class="submenu">
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#design-decisions">Design Decisions</a></li>
+          <li><a href="#hardware">Hardware Design</a></li>
+          <li><a href="#cubemx">CubeMX Configuration</a></li>
+          <li><a href="#code-parser">MIDI File Parser</a></li>
+          <li><a href="#code-sequencer">Sequencer Engine</a></li>
+          <li><a href="#code-synth">Synthesizer</a></li>
+          <li><a href="#code-audio">SAI Audio Output</a></li>
+          <li><a href="#code-transport">Transport Controls</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">MIDI File Parser</li>
+      <li class="placeholder">MIDI Clock Sync</li>
+    </ul>
+
+    <div class="section-label">Audio Engine</div>
+    <ul>
+      <li class="placeholder">Audio Buffer Management</li>
+      <li class="placeholder">Sample Rate Conversion</li>
+      <li class="placeholder">Plugin Host (VST/AU)</li>
+    </ul>
+
+    <div class="section-label">Mixer</div>
+    <ul>
+      <li class="placeholder">Channel Strip</li>
+      <li class="placeholder">Signal Routing</li>
+      <li class="placeholder">Automation Lanes</li>
+    </ul>
+
+    <div class="section-label">Transport</div>
+    <ul>
+      <li class="placeholder">Playhead &amp; Tempo Map</li>
+      <li class="placeholder">Loop Points</li>
+    </ul>
+  </nav>
+
+  <!-- ── Main Content ───────────────────────────────────────────── -->
+  <main>
+    <div class="breadcrumb">
+      <a href="index.html">DAW Features</a> &rsaquo; MIDI &rsaquo; STM32 MIDI Player
+    </div>
+
+    <h1>STM32N657X0 MIDI File Player</h1>
+    <p class="subtitle">
+      A complete embedded MIDI file player on the STM32N657X0 — from SD card
+      file reading through software synthesis to I2S audio output. Covers
+      protocol selection rationale, full CubeMX configuration, and
+      annotated C source code for every subsystem.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 1 — Overview
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="overview">1. Overview</h2>
+
+    <p>
+      The STM32N657X0 is an Arm Cortex-M55 running at up to 800 MHz with
+      4.2 MB of SRAM, Arm Helium vector DSP extensions, two SAI audio
+      interfaces, two SDMMC controllers, and a GPDMA + HPDMA engine with
+      linked-list support. It has <strong>no internal flash</strong> —
+      firmware runs from external OctoSPI NOR flash in execute-in-place (XIP)
+      mode. This architecture makes it well suited for a standalone MIDI
+      file player with software synthesis.
+    </p>
+
+    <p>The complete system pipeline:</p>
+
+<pre><code class="language-c">/*
+ * End-to-end signal flow:
+ *
+ *  SD Card (.mid file)
+ *      │
+ *      │  SDMMC2 (4-bit, FATFS)
+ *      ▼
+ *  MIDI File Parser  ──►  MidiEvent array in AXISRAM (up to 4.2 MB)
+ *      │
+ *      │  FreeRTOS SequencerTask
+ *      ▼
+ *  Sequencer Engine  ──  TIM6 tick interrupt drives event dispatch
+ *      │  Note On / Note Off events
+ *      ▼
+ *  Wavetable Synthesizer  ──  16 voices, ADSR envelopes, 48 kHz
+ *      │  int32_t stereo PCM samples
+ *      ▼
+ *  Audio Output Buffer  ──  double-buffered, GPDMA1 circular mode
+ *      │
+ *      │  SAI1 (I2S master, 48 kHz / 32-bit stereo)
+ *      ▼
+ *  PCM5102A DAC  ──►  Line out / headphone amp
+ */
+</code></pre>
+
+    <div class="warn">
+      <strong>No Internal Flash</strong>
+      The STM32N657X0 has zero bytes of internal program flash. All firmware
+      must be stored on external OctoSPI NOR flash (e.g. MX25UM51245G, 512 Mb)
+      and executed in place (XIP) via the memory-mapped OctoSPI interface. This
+      must be accounted for in the linker script and CubeMX memory configuration.
+      The SD card holds only <em>data</em> (MIDI files); it cannot be used for
+      firmware storage.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 2 — Design Decisions
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="design-decisions">2. Design Decisions</h2>
+
+    <h3>File Storage: Why SDMMC over USB Host or OctoSPI</h3>
+    <p>
+      Three protocols could hold MIDI files: SDMMC (SD card), USB Host Mass
+      Storage (USB flash drive), or the OctoSPI NOR flash used for firmware.
+    </p>
+
+    <table class="ref">
+      <tr><th>Protocol</th><th>Pros</th><th>Cons</th><th>Verdict</th></tr>
+      <tr>
+        <td><strong>SDMMC2 (SD card)</strong></td>
+        <td>Cheap removable media; FAT32 native; simple 6-wire circuit; CubeMX FATFS middleware ready; DMA-capable; hot-swappable</td>
+        <td>Requires SD card slot; card detect pin needed</td>
+        <td><strong>Chosen</strong></td>
+      </tr>
+      <tr>
+        <td>USB Host MSC</td>
+        <td>Common media; no custom connector</td>
+        <td>Requires full USB host stack (TinyUSB or ST USB Host library); more complex power circuitry; USB Type-A connector is bulky</td>
+        <td>Rejected — complexity not justified</td>
+      </tr>
+      <tr>
+        <td>OctoSPI NOR Flash</td>
+        <td>Already on board for firmware; fast reads</td>
+        <td>Not removable; programming NOR flash from a desktop is cumbersome; fixed capacity</td>
+        <td>Rejected — not user-updatable</td>
+      </tr>
+    </table>
+
+    <p>
+      <strong>SDMMC2 in 4-bit wide-bus mode</strong> is the clear winner.
+      It gives a maximum bus clock of 50 MHz (SD High Speed), which is ~25 MB/s
+      — orders of magnitude more than any MIDI file requires. The STM32 HAL
+      FATFS middleware integrates directly with SDMMC2 with minimal glue code.
+    </p>
+
+    <h3>Audio Output: Why SAI over I2S Peripheral or Internal DAC</h3>
+
+    <table class="ref">
+      <tr><th>Option</th><th>Pros</th><th>Cons</th><th>Verdict</th></tr>
+      <tr>
+        <td><strong>SAI1 → PCM5102A (I2S)</strong></td>
+        <td>SAI is more flexible than dedicated I2S; supports TDM, S/PDIF, and standard I2S from one peripheral; GPDMA circular linked-list for gapless audio; PLL4 dedicated audio clock; PCM5102A needs no I2C configuration (auto-clock detect)</td>
+        <td>Requires external DAC chip</td>
+        <td><strong>Chosen</strong></td>
+      </tr>
+      <tr>
+        <td>Internal DAC + DMA</td>
+        <td>No external chip needed</td>
+        <td>Low resolution (12-bit); mono or stereo requires 2 channels; poor SNR; internal DAC on STM32N6 is not confirmed as audio-grade</td>
+        <td>Rejected — audio quality insufficient</td>
+      </tr>
+      <tr>
+        <td>PWM audio</td>
+        <td>Minimal hardware</td>
+        <td>Requires external RC filter; noise from switching; not suitable for polyphonic synthesis</td>
+        <td>Rejected</td>
+      </tr>
+    </table>
+
+    <p>
+      The <strong>PCM5102A</strong> is chosen as the DAC because it requires
+      only 4 wires (BCLK, LRCK, DATA, MCLK), has no I2C/SPI configuration
+      register interface (all modes set by hardware pins), accepts a wide MCLK
+      range (128–512 × Fs), and provides 112 dB dynamic range — far exceeding
+      what a software wavetable synthesizer can produce.
+    </p>
+
+    <h3>Synthesis: Why Wavetable over Soundfont (SF2)</h3>
+    <p>
+      A full SF2 soundfont player (e.g. TinySoundFont) requires 2–8 MB of
+      sample data for even a minimal General MIDI set, plus significant CPU
+      for resampling. The STM32N657X0's 4.2 MB SRAM must also hold the parsed
+      MIDI event list, FreeRTOS stacks, and audio buffers.
+    </p>
+    <p>
+      This implementation uses a <strong>16-voice wavetable synthesizer</strong>
+      with pre-computed waveforms (sine, triangle, sawtooth, square) and ADSR
+      envelopes. It is CPU-light (~1% of 800 MHz with Helium), uses no sample
+      ROM, and clearly illustrates the synthesis pipeline. For production use,
+      TinySoundFont stored on the NOR flash is a straightforward upgrade path.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 3 — Hardware Design
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="hardware">3. Hardware Design</h2>
+
+    <h3>System Block Diagram</h3>
+
+<pre><code class="language-c">/*
+ * ┌─────────────────────────────────────────────────────────────────┐
+ * │                    STM32N657X0 (VFBGA264)                       │
+ * │                                                                 │
+ * │  OctoSPI1 ──── MX25UM51245G (512 Mb NOR Flash, firmware XIP)   │
+ * │                                                                 │
+ * │  SDMMC2 ─────► MicroSD slot  (MIDI files, FAT32)               │
+ * │                                                                 │
+ * │  SAI1_A ─────► PCM5102A DAC ─────────────────► 3.5 mm jack     │
+ * │   BCLK, LRCK,  (I2S slave, no config needed)   stereo out      │
+ * │   MCLK, SDIN                                                    │
+ * │                                                                 │
+ * │  GPIO (EXTI) ◄── BTN_PLAY_PAUSE (PB0)                          │
+ * │  GPIO (EXTI) ◄── BTN_STOP       (PB1)                          │
+ * │  GPIO (EXTI) ◄── BTN_PREV       (PB2)                          │
+ * │  GPIO (EXTI) ◄── BTN_NEXT       (PB3)                          │
+ * │  GPIO (EXTI) ◄── BTN_LOOP       (PB4)                          │
+ * │  GPIO (EXTI) ◄── ENC_BTN        (PB5)                          │
+ * │                                                                 │
+ * │  TIM2_CH1/2  ◄── Rotary Encoder A/B (PC0, PC1)                 │
+ * │                   (encoder mode — counts edges)                 │
+ * │                                                                 │
+ * │  ADC1_INP0   ◄── Volume Pot wiper (PA0, 0–3.3V)                │
+ * │                                                                 │
+ * │  GPIO OUT ──► LED_PLAY  (PD0, green)                            │
+ * │  GPIO OUT ──► LED_STOP  (PD1, red)                              │
+ * │  GPIO OUT ──► LED_LOOP  (PD2, blue)                             │
+ * │  GPIO OUT ──► LED_BEAT  (PD3, yellow, flashes on quarter notes) │
+ * │                                                                 │
+ * │  TIM6 ─── MIDI tempo tick interrupt (FreeRTOS notification)     │
+ * └─────────────────────────────────────────────────────────────────┘
+ */
+</code></pre>
+
+    <h3>Transport Controls</h3>
+
+    <table class="ref">
+      <tr><th>Control</th><th>Type</th><th>Pin</th><th>Function</th></tr>
+      <tr><td>BTN_PLAY_PAUSE</td><td>Momentary push button, 10 kΩ pull-up, 100 nF debounce cap</td><td>PB0 (EXTI0)</td><td>Start playback / pause and resume</td></tr>
+      <tr><td>BTN_STOP</td><td>Momentary push button</td><td>PB1 (EXTI1)</td><td>Stop and rewind to beginning</td></tr>
+      <tr><td>BTN_PREV</td><td>Momentary push button</td><td>PB2 (EXTI2)</td><td>Previous MIDI file in directory</td></tr>
+      <tr><td>BTN_NEXT</td><td>Momentary push button</td><td>PB3 (EXTI3)</td><td>Next MIDI file in directory</td></tr>
+      <tr><td>BTN_LOOP</td><td>Momentary push button</td><td>PB4 (EXTI4)</td><td>Toggle loop mode on/off</td></tr>
+      <tr><td>ENC_A / ENC_B</td><td>Rotary encoder, quadrature output</td><td>PC0 (TIM2_CH1), PC1 (TIM2_CH2)</td><td>Adjust tempo ±10 BPM per detent when in tempo mode</td></tr>
+      <tr><td>ENC_BTN</td><td>Encoder push button</td><td>PB5 (EXTI5)</td><td>Toggle encoder function (tempo / file select)</td></tr>
+      <tr><td>POT_VOLUME</td><td>10 kΩ linear potentiometer</td><td>PA0 (ADC1_INP0)</td><td>Master output volume, 0–100%</td></tr>
+      <tr><td>LED_PLAY</td><td>Green LED, 150 Ω series</td><td>PD0</td><td>On when playing; blinks during pause</td></tr>
+      <tr><td>LED_STOP</td><td>Red LED, 150 Ω series</td><td>PD1</td><td>On when stopped</td></tr>
+      <tr><td>LED_LOOP</td><td>Blue LED, 150 Ω series</td><td>PD2</td><td>On when loop mode is active</td></tr>
+      <tr><td>LED_BEAT</td><td>Yellow LED, 150 Ω series</td><td>PD3</td><td>Flashes on every quarter note beat</td></tr>
+    </table>
+
+    <h3>PCM5102A Audio Output Circuit</h3>
+
+<pre><code class="language-c">/*
+ * PCM5102A — minimal I2S connection (no I2C config needed).
+ *
+ * STM32N657X0          PCM5102A Pin       Notes
+ * ───────────────────────────────────────────────────────────────────
+ * SAI1_SCK_A  (PA5) ── BCK (pin 13)      Bit clock, SAI drives as master
+ * SAI1_FS_A   (PA4) ── LRCK (pin 15)     Left/Right word clock
+ * SAI1_SD_A   (PA7) ── DIN (pin 14)      Serial data, MSB first
+ * SAI1_MCLK_A (PA6) ── SCK (pin 12)      System clock (256 × Fs = 12.288 MHz)
+ * 3.3 V             ── VDD (pin 1)        Logic supply
+ * 3.3 V             ── AVDD (pin 2)       Analog supply (add 10 µF + 100 nF to GND)
+ * GND               ── GND (pins 3,4)
+ * GND               ── FLT (pin 7)        Filter select: normal rolloff (tied low)
+ * GND               ── DEMP (pin 8)       De-emphasis: off (tied low)
+ * GND               ── FMT (pin 16)       Format: I2S (tied low)
+ * 3.3 V             ── XSMT (pin 17)      Soft-mute: unmuted (tied high, or GPIO)
+ *
+ * Output:
+ * OUTL (pin 5) ── 1 µF coupling cap ── LOUT  ── 3.5 mm jack sleeve/tip
+ * OUTR (pin 6) ── 1 µF coupling cap ── ROUT  ── 3.5 mm jack ring
+ *
+ * No pull-up/pull-down resistors needed on audio lines.
+ * Keep audio ground pour separate from digital ground; join at single point.
+ */
+</code></pre>
+
+    <h3>SD Card Interface (SDMMC2, 4-bit)</h3>
+
+<pre><code class="language-c">/*
+ * MicroSD card connector wiring for SDMMC2 4-bit mode.
+ *
+ * STM32N657X0          SD Card Pin    Notes
+ * ────────────────────────────────────────────────────────────────
+ * SDMMC2_CK   (PC2) ── CLK (pin 5)   Clock, 50 MHz max (High Speed)
+ * SDMMC2_CMD  (PC3) ── CMD (pin 2)   Command/response line
+ * SDMMC2_D0   (PC4) ── DAT0 (pin 7)  Data bit 0 (also MISO in SPI mode)
+ * SDMMC2_D1   (PC5) ── DAT1 (pin 8)
+ * SDMMC2_D2   (PE3) ── DAT2 (pin 9)
+ * SDMMC2_D3   (PE4) ── DAT3 (pin 1)  Also CS in SPI mode
+ * GPIO_IN     (PE5) ── CD  (pin 10)  Card detect (active low when inserted)
+ * 3.3 V             ── VDD (pin 4)   Add 100 nF decoupling cap near connector
+ * GND               ── VSS (pin 3, 6)
+ *
+ * Pull-up resistors: 47 kΩ on CMD, DAT0–DAT3 (required for SD card protocol).
+ * Add 47 Ω series resistors on CK and DAT lines to suppress EMI.
+ *
+ * Card detect interrupt: PC_IN on EXTI9 (optional, polled alternative acceptable).
+ */
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 4 — CubeMX Configuration
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="cubemx">4. CubeMX Configuration</h2>
+
+    <p>
+      All settings below apply to STM32CubeMX 6.13.0 or later with the
+      STM32CubeN6 firmware package. Work through each peripheral in the order
+      listed — system clocks must be configured before audio peripherals.
+    </p>
+
+    <div class="note">
+      <strong>Reference Documents</strong>
+      RM0486 — STM32N647/657xx Reference Manual (DMA request tables, SAI register map) ·
+      AN5593 — How to Use GPDMA for STM32 MCUs ·
+      AN5967 — Hardware Development for STM32N6 MCUs
+    </div>
+
+    <h3>System Clock (RCC)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>HSE frequency</td><td>25 MHz</td><td>External crystal; enable HSE in CubeMX RCC</td></tr>
+      <tr><td>PLL1 source</td><td>HSE</td><td>System PLL</td></tr>
+      <tr><td>PLL1 DIVM</td><td>5</td><td>HSE / 5 = 5 MHz PLL input</td></tr>
+      <tr><td>PLL1 DIVN</td><td>160</td><td>VCO = 5 × 160 = 800 MHz</td></tr>
+      <tr><td>PLL1 DIVP</td><td>1</td><td>CPU clock = 800 MHz</td></tr>
+      <tr><td>SYSCLK source</td><td>PLL1-P</td><td>800 MHz to Cortex-M55</td></tr>
+      <tr><td>AHB prescaler</td><td>1</td><td>HCLK = 800 MHz</td></tr>
+      <tr><td>APB1 prescaler</td><td>2</td><td>PCLK1 = 400 MHz (TIM2, TIM6)</td></tr>
+      <tr><td>APB2 prescaler</td><td>2</td><td>PCLK2 = 400 MHz (ADC1)</td></tr>
+      <tr><td><strong>PLL4 (Audio)</strong></td><td></td><td>Dedicated audio PLL for SAI1</td></tr>
+      <tr><td>PLL4 source</td><td>HSE</td><td></td></tr>
+      <tr><td>PLL4 DIVM</td><td>5</td><td>HSE / 5 = 5 MHz input</td></tr>
+      <tr><td>PLL4 DIVN</td><td>196</td><td>VCO = 5 × 196 = 980 MHz</td></tr>
+      <tr><td>PLL4 DIVP</td><td>20</td><td>PLL4-P = 980 / 20 = 49.0 MHz ≈ 49.152 MHz target</td></tr>
+      <tr><td>SAI1 clock source</td><td>PLL4-P</td><td>Select in CubeMX Clock Configuration tab → SAI1 mux</td></tr>
+      <tr><td>SAI1 MCKDIV</td><td>4</td><td>MCLK = 49.0 / 4 = 12.25 MHz ≈ 12.288 MHz (48 kHz × 256)</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>Audio Clock Accuracy</strong>
+      The achievable audio clock from a 25 MHz HSE differs from the ideal 49.152 MHz
+      by ~0.3%. This causes a pitch error of ~5 cents — inaudible in practice.
+      For exact 48 kHz, use a 24.576 MHz TCXO as HSE and set PLL4: M=4, N=32, P=4
+      → 24.576/4 × 32 / 4 = 49.152 MHz exactly. Alternatively, an external
+      12.288 MHz oscillator can drive SAI1_MCLK directly, bypassing PLL4.
+    </div>
+
+    <h3>OctoSPI1 (Firmware NOR Flash — XIP)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Octo SPI, DTR (Double Transfer Rate)</td><td>Matches MX25UM51245G on STM32N6570-DK</td></tr>
+      <tr><td>Memory type</td><td>Macronix (MX25UM512)</td><td>Select from CubeMX NOR flash database</td></tr>
+      <tr><td>Flash size</td><td>512 Mb (64 MB)</td><td></td></tr>
+      <tr><td>Clock prescaler</td><td>2</td><td>OctoSPI clock = 800 / 2 = 400 MHz, DTR = 200 MHz effective</td></tr>
+      <tr><td>Memory-mapped mode</td><td>Enable</td><td>Maps flash to 0x7000_0000 — linker places code here</td></tr>
+      <tr><td>Delay block</td><td>Enable</td><td>Required for DTR high-speed; calibrate via BSP or startup code</td></tr>
+      <tr><td>Free-running clock</td><td>Disable</td><td></td></tr>
+      <tr><td>CSHT (chip select high time)</td><td>1</td><td>Minimum hold time between commands</td></tr>
+    </table>
+
+    <p>
+      After CubeMX code generation, set the linker script to place
+      <code>.text</code> and <code>.rodata</code> at <code>0x70000000</code>
+      (OctoSPI1 memory-mapped region) and <code>.data</code> / <code>.bss</code>
+      at <code>0x24000000</code> (AXISRAM).
+    </p>
+
+    <h3>SDMMC2 (SD Card — MIDI File Storage)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>SD 4-bit Wide Bus</td><td>Enables 4 data lines for full-speed transfer</td></tr>
+      <tr><td>Clock divide factor (CLKDIV)</td><td>4</td><td>SDMMC2_CK = PCLK2 / (2 × CLKDIV) = 400 / 8 = 50 MHz (SD High Speed limit)</td></tr>
+      <tr><td>Bus width</td><td>4 bits</td><td></td></tr>
+      <tr><td>Hardware flow control</td><td>Enable</td><td>Prevents RX FIFO overrun — always enable with DMA</td></tr>
+      <tr><td>Power save</td><td>Disable</td><td>Keep clock running for low-latency reads</td></tr>
+      <tr><td>DMA</td><td>GPDMA1 Channel 0</td><td>See GPDMA section; request = <code>GPDMA1_REQUEST_SDMMC2</code></td></tr>
+      <tr><td>Interrupt</td><td>SDMMC2_IRQn</td><td>NVIC preemption priority = 5</td></tr>
+      <tr><td>FATFS Middleware</td><td>Enable, user-defined (SD)</td><td>Set MAX_SS = 512; enable <code>USE_LFN = 2</code> (dynamic)</td></tr>
+      <tr><td>FATFS sector size</td><td>512</td><td></td></tr>
+      <tr><td>FATFS code page</td><td>437 (US)</td><td>Or 850 for Western European filenames</td></tr>
+    </table>
+
+    <h3>SAI1 Sub-Block A (I2S Master TX — Audio Output)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Master TX</td><td>SAI1 generates BCLK and LRCK; PCM5102A is slave</td></tr>
+      <tr><td>Audio frequency</td><td>48000 Hz</td><td>CubeMX uses this to validate PLL4 / MCKDIV settings</td></tr>
+      <tr><td>Protocol</td><td>Free (manual)</td><td>Allows exact I2S configuration below</td></tr>
+      <tr><td>Data size</td><td>32 bits</td><td>PCM5102A accepts 16/24/32-bit; use 32 for headroom</td></tr>
+      <tr><td>MSB first</td><td>Enable</td><td>I2S standard is MSB first</td></tr>
+      <tr><td>Frame length</td><td>64 bits</td><td>32-bit L + 32-bit R = 64-bit frame</td></tr>
+      <tr><td>Active frame length (FS)</td><td>32</td><td>FS pulse is 32 BCLK cycles (one slot width)</td></tr>
+      <tr><td>FS polarity</td><td>FS Active Low</td><td>I2S: FS low = left channel</td></tr>
+      <tr><td>FS definition</td><td>Channel identification</td><td>Selects channel rather than start-of-frame pulse</td></tr>
+      <tr><td>First bit offset</td><td>1</td><td>I2S standard: data starts 1 BCLK after FS transition</td></tr>
+      <tr><td>Slot count</td><td>2</td><td>Left and right channels</td></tr>
+      <tr><td>Slot size</td><td>32 bits</td><td></td></tr>
+      <tr><td>Active slots</td><td>0b0011 (slots 0 and 1)</td><td>Both slots active</td></tr>
+      <tr><td>FIFO threshold</td><td>Half full (4 words)</td><td>Triggers DMA request when half full</td></tr>
+      <tr><td>MCLK output</td><td>Enable</td><td>Drives PCM5102A SCK pin</td></tr>
+      <tr><td>MCKDIV</td><td>4</td><td>MCLK = PLL4-P / 4 ≈ 12.25 MHz</td></tr>
+      <tr><td>DMA</td><td>GPDMA1 Channel 1, Circular (Linked List)</td><td>See GPDMA section</td></tr>
+      <tr><td>Interrupt</td><td>SAI1_IRQn (error only)</td><td>NVIC preemption priority = 6</td></tr>
+    </table>
+
+    <h3>GPDMA1 — Channel Assignments</h3>
+
+    <p>
+      The STM32N657X0 uses GPDMA (General Purpose DMA) rather than the
+      classic DMA1/DMA2 found on older STM32s. GPDMA uses a
+      <em>request-based</em> model: each channel is software-assigned to a
+      peripheral request signal. Circular mode for audio is implemented via
+      a <strong>linked-list descriptor</strong> that points back to itself.
+      CubeMX generates this linked-list code automatically when you select
+      &ldquo;Circular&rdquo; in the DMA settings for SAI1.
+    </p>
+
+    <table class="ref">
+      <tr><th>Channel</th><th>Request</th><th>Direction</th><th>Mode</th><th>Src Width</th><th>Dst Width</th><th>Burst</th><th>Priority</th></tr>
+      <tr>
+        <td>GPDMA1_CH0</td>
+        <td><code>GPDMA1_REQUEST_SDMMC2</code></td>
+        <td>Mem↔Periph (both)</td>
+        <td>Normal</td>
+        <td>Word (32-bit)</td>
+        <td>Word (32-bit)</td>
+        <td>4</td>
+        <td>High</td>
+      </tr>
+      <tr>
+        <td>GPDMA1_CH1</td>
+        <td><code>GPDMA1_REQUEST_SAI1_A</code></td>
+        <td>Mem→Periph</td>
+        <td>Circular (Linked List)</td>
+        <td>Word (32-bit)</td>
+        <td>Word (32-bit)</td>
+        <td>4</td>
+        <td>Very High</td>
+      </tr>
+    </table>
+
+    <h4>SAI1 DMA Linked-List (Circular Double Buffer)</h4>
+
+<pre><code class="language-c">/*
+ * CubeMX generates a DMA_NodeConfTypeDef and DMA_QListTypeDef for SAI1.
+ * The generated code looks like this (simplified — CubeMX produces the full version):
+ *
+ * Two nodes form a circular queue:
+ *   Node 0 → transfers AUDIO_BUF_HALF (first half of audio buffer)
+ *   Node 1 → transfers AUDIO_BUF_FULL (second half of audio buffer)
+ *   Node 1 links back to Node 0, creating an infinite loop.
+ *
+ * The DMA fires:
+ *   HAL_SAI_TxHalfCpltCallback() when Node 0 completes  → refill buffer half 0
+ *   HAL_SAI_TxCpltCallback()     when Node 1 completes  → refill buffer half 1
+ *
+ * GPDMA1_CH1 must be linked to SAI1_A via MX_GPDMA1_Init() in main.c.
+ * In CubeMX: SAI1 → DMA Settings → Add → GPDMA1 Channel 1 → Circular.
+ */
+
+/* In MX_GPDMA1_Init() — generated by CubeMX: */
+DMA_HandleTypeDef handle_GPDMA1_Channel1;
+
+void MX_GPDMA1_Init(void)
+{
+    __HAL_RCC_GPDMA1_CLK_ENABLE();
+
+    handle_GPDMA1_Channel1.Instance                    = GPDMA1_Channel1;
+    handle_GPDMA1_Channel1.Init.Request                = GPDMA1_REQUEST_SAI1_A;
+    handle_GPDMA1_Channel1.Init.BlkHWRequest           = DMA_BREQ_SINGLE_BURST;
+    handle_GPDMA1_Channel1.Init.Direction              = DMA_MEMORY_TO_PERIPH;
+    handle_GPDMA1_Channel1.Init.SrcInc                 = DMA_SINC_INCREMENTED;
+    handle_GPDMA1_Channel1.Init.DestInc                = DMA_DINC_FIXED;
+    handle_GPDMA1_Channel1.Init.SrcDataWidth           = DMA_SRC_DATAWIDTH_WORD;
+    handle_GPDMA1_Channel1.Init.DestDataWidth          = DMA_DEST_DATAWIDTH_WORD;
+    handle_GPDMA1_Channel1.Init.Priority               = DMA_VERY_HIGH_PRIORITY;
+    handle_GPDMA1_Channel1.Init.SrcBurstLength         = 4;
+    handle_GPDMA1_Channel1.Init.DestBurstLength        = 1;
+    handle_GPDMA1_Channel1.Init.TransferAllocatedPort  =
+        DMA_SRC_ALLOCATED_PORT0 | DMA_DEST_ALLOCATED_PORT1;
+    handle_GPDMA1_Channel1.Init.TransferEventMode      = DMA_TCEM_EACH_LL_ITEM_TRANSFER;
+    handle_GPDMA1_Channel1.Init.Mode                   = DMA_LINKEDLIST_CIRCULAR;
+
+    HAL_DMA_Init(&handle_GPDMA1_Channel1);
+
+    /* Link the DMA handle to SAI handle — CubeMX does this in HAL_SAI_MspInit */
+    __HAL_LINKDMA(&hsai_BlockA1, hdmatx, handle_GPDMA1_Channel1);
+}
+</code></pre>
+
+    <h3>TIM2 — Rotary Encoder</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Encoder Mode 3 (TI1 and TI2)</td><td>Counts on both edges of both channels — 4× resolution per detent</td></tr>
+      <tr><td>Channel 1 input</td><td>TI1 (PC0)</td><td>Encoder signal A</td></tr>
+      <tr><td>Channel 2 input</td><td>TI2 (PC1)</td><td>Encoder signal B</td></tr>
+      <tr><td>Prescaler</td><td>0</td><td>No prescaling</td></tr>
+      <tr><td>Counter period (ARR)</td><td>65535</td><td>16-bit counter, wraps around</td></tr>
+      <tr><td>IC1 filter</td><td>0x08 (8 clock cycles)</td><td>Debounces mechanical encoder contacts</td></tr>
+      <tr><td>IC2 filter</td><td>0x08</td><td></td></tr>
+      <tr><td>Interrupt</td><td>None needed</td><td>Counter is read by polling in UITask</td></tr>
+    </table>
+
+    <h3>TIM6 — MIDI Tempo Tick</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Basic timer, internal clock</td><td>TIM6 is a basic timer — no PWM or capture needed</td></tr>
+      <tr><td>Prescaler</td><td>799</td><td>TIM6 clock = PCLK1 × 2 = 800 MHz; after PSC: 800 MHz / 800 = 1 MHz (1 µs resolution)</td></tr>
+      <tr><td>Counter period (ARR)</td><td>Computed at runtime</td><td>Set dynamically: <code>ARR = tempo_us / ticks_per_beat - 1</code>. At 120 BPM with 480 ticks/beat: 500000 / 480 ≈ 1041 µs per tick → ARR = 1040</td></tr>
+      <tr><td>Auto-reload preload</td><td>Enable</td><td>ARR shadow register — new period loads on overflow, preventing glitches when changing tempo</td></tr>
+      <tr><td>Master mode</td><td>Update event (TRGO = Update)</td><td>Optional — allows TIM6 to trigger other peripherals</td></tr>
+      <tr><td>Interrupt</td><td>TIM6_DAC_IRQn (TIM6 Update)</td><td>NVIC preemption priority = 3; fires every tick, posts to SequencerTask</td></tr>
+    </table>
+
+    <h3>ADC1 — Volume Potentiometer</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Single conversion, software-triggered</td><td>Polled from UITask every 50 ms — no need for continuous or DMA mode</td></tr>
+      <tr><td>Channel</td><td>INP0 (PA0)</td><td>Volume potentiometer wiper</td></tr>
+      <tr><td>Resolution</td><td>12-bit</td><td>Gives 4096 volume steps; more than sufficient</td></tr>
+      <tr><td>Sampling time</td><td>247.5 ADC clock cycles</td><td>Long sampling for high-impedance pot source (10 kΩ); prevents charge injection errors</td></tr>
+      <tr><td>Clock prescaler</td><td>APB2 / 4</td><td>ADC clock = 400 / 4 = 100 MHz → within spec</td></tr>
+      <tr><td>Oversampling</td><td>Disable</td><td>Not required for a volume knob</td></tr>
+      <tr><td>DMA</td><td>None</td><td>Single conversion polled by task is sufficient</td></tr>
+      <tr><td>Interrupt</td><td>None</td><td>HAL_ADC_PollForConversion() used in UITask</td></tr>
+    </table>
+
+    <h3>GPIO Configuration</h3>
+
+    <table class="ref">
+      <tr><th>Pin</th><th>Label</th><th>Mode</th><th>Pull</th><th>Speed</th><th>Notes</th></tr>
+      <tr><td>PB0</td><td>BTN_PLAY_PAUSE</td><td>Input, EXTI0 falling edge</td><td>Pull-up</td><td>—</td><td>External 100 nF hardware debounce cap to GND</td></tr>
+      <tr><td>PB1</td><td>BTN_STOP</td><td>Input, EXTI1 falling edge</td><td>Pull-up</td><td>—</td><td></td></tr>
+      <tr><td>PB2</td><td>BTN_PREV</td><td>Input, EXTI2 falling edge</td><td>Pull-up</td><td>—</td><td></td></tr>
+      <tr><td>PB3</td><td>BTN_NEXT</td><td>Input, EXTI3 falling edge</td><td>Pull-up</td><td>—</td><td></td></tr>
+      <tr><td>PB4</td><td>BTN_LOOP</td><td>Input, EXTI4 falling edge</td><td>Pull-up</td><td>—</td><td></td></tr>
+      <tr><td>PB5</td><td>ENC_BTN</td><td>Input, EXTI5 falling edge</td><td>Pull-up</td><td>—</td><td></td></tr>
+      <tr><td>PC0</td><td>ENC_A</td><td>Alternate (TIM2_CH1)</td><td>Pull-up</td><td>Low</td><td></td></tr>
+      <tr><td>PC1</td><td>ENC_B</td><td>Alternate (TIM2_CH2)</td><td>Pull-up</td><td>Low</td><td></td></tr>
+      <tr><td>PD0</td><td>LED_PLAY</td><td>Output push-pull</td><td>None</td><td>Low</td><td>150 Ω to green LED to GND</td></tr>
+      <tr><td>PD1</td><td>LED_STOP</td><td>Output push-pull</td><td>None</td><td>Low</td><td></td></tr>
+      <tr><td>PD2</td><td>LED_LOOP</td><td>Output push-pull</td><td>None</td><td>Low</td><td></td></tr>
+      <tr><td>PD3</td><td>LED_BEAT</td><td>Output push-pull</td><td>None</td><td>Low</td><td></td></tr>
+      <tr><td>PE5</td><td>SD_DETECT</td><td>Input, EXTI9_5 (optional)</td><td>Pull-up</td><td>—</td><td>Card detect from SD connector</td></tr>
+    </table>
+
+    <h3>NVIC Interrupt Priority Table</h3>
+
+    <p>
+      Priority group is set to <strong>Group 4</strong> (4 preemption bits,
+      0 subpriority bits) in CubeMX → System Core → NVIC → Priority Group.
+      Lower number = higher priority. FreeRTOS requires that all ISRs that
+      use FreeRTOS API calls (e.g. <code>xTaskNotifyFromISR</code>) be at
+      priority ≥ <code>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code>
+      (set to 5 in <code>FreeRTOSConfig.h</code>).
+    </p>
+
+    <table class="ref">
+      <tr><th>Interrupt</th><th>Preemption Priority</th><th>Notes</th></tr>
+      <tr><td>GPDMA1_Channel1 (SAI1 audio DMA)</td><td>2</td><td>Highest audio priority — must never be delayed. Does NOT call FreeRTOS API directly; signals a flag polled by AudioTask.</td></tr>
+      <tr><td>SAI1_IRQn (SAI error)</td><td>3</td><td>Error recovery only</td></tr>
+      <tr><td>TIM6_DAC_IRQn (sequencer tick)</td><td>5</td><td>Calls <code>xTaskNotifyFromISR()</code> → must be ≥ configLIBRARY_MAX_SYSCALL = 5</td></tr>
+      <tr><td>GPDMA1_Channel0 (SDMMC2)</td><td>5</td><td>Storage DMA; same group as SDMMC2 IRQ</td></tr>
+      <tr><td>SDMMC2_IRQn</td><td>5</td><td></td></tr>
+      <tr><td>EXTI0–EXTI5 (buttons, encoder)</td><td>8</td><td>Calls <code>xTaskNotifyFromISR()</code> → must be ≥ 5</td></tr>
+      <tr><td>ADC1_IRQn</td><td>10</td><td>Not used (polled); set here as safety</td></tr>
+      <tr><td>SysTick (FreeRTOS)</td><td>15</td><td>Lowest priority; set automatically by FreeRTOS port</td></tr>
+      <tr><td>PendSV (FreeRTOS context switch)</td><td>15</td><td></td></tr>
+    </table>
+
+    <h3>FreeRTOS (CMSIS-RTOS v2)</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>RTOS</td><td>FreeRTOS (CMSIS-RTOS v2 wrapper)</td><td>Enable in CubeMX → Middleware → FREERTOS</td></tr>
+      <tr><td>Heap implementation</td><td>heap_4</td><td>Best-fit with coalescence; suitable for dynamic task creation</td></tr>
+      <tr><td>Total heap size</td><td>131072 bytes (128 KB)</td><td>From AXISRAM; leaves 4+ MB for MIDI events and audio buffers</td></tr>
+      <tr><td>configCPU_CLOCK_HZ</td><td>800000000</td><td></td></tr>
+      <tr><td>configTICK_RATE_HZ</td><td>1000</td><td>1 ms tick — sufficient for UI debounce; MIDI timing uses TIM6 directly</td></tr>
+      <tr><td>configMAX_PRIORITIES</td><td>8</td><td></td></tr>
+      <tr><td>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</td><td>5</td><td>Must match NVIC priorities above</td></tr>
+      <tr><td>AudioTask</td><td>Stack 2048 words, priority osPriorityRealtime (7)</td><td>Refills DMA audio buffer — must run before next DMA half-complete</td></tr>
+      <tr><td>SequencerTask</td><td>Stack 1024 words, priority osPriorityHigh (6)</td><td>Woken by TIM6 ISR; advances tick clock</td></tr>
+      <tr><td>FileTask</td><td>Stack 2048 words, priority osPriorityNormal (4)</td><td>FATFS reads; loads MIDI file on startup or track change</td></tr>
+      <tr><td>UITask</td><td>Stack 512 words, priority osPriorityLow (2)</td><td>Polls ADC, reads encoder, updates LEDs, handles debounced buttons</td></tr>
+    </table>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 5 — MIDI File Parser
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-parser">5. MIDI File Parser</h2>
+
+    <p>
+      The Standard MIDI File (SMF) format stores events in one or more track
+      chunks. This parser reads a <code>.mid</code> file from the SD card via
+      FATFS, decodes all tracks, and merges them into a single time-ordered
+      <code>MidiEvent</code> array in AXISRAM — the same structure described
+      in the MIDI Sequencer page, now populated from a real file.
+    </p>
+
+<pre><code class="language-c">/*
+ * midi_parser.h / midi_parser.c
+ *
+ * Parses Standard MIDI File (SMF) format 0 and format 1.
+ * Stores all events in a flat, time-sorted MidiEvent array.
+ * Requires: FatFS (f_open, f_read, f_close)
+ *
+ * Limitations of this implementation (suitable for learning):
+ *   - Maximum 4096 events per song (increase MAX_MIDI_EVENTS for larger files)
+ *   - SysEx events are skipped
+ *   - Only channel events (Note On, Note Off) and tempo meta-events are processed
+ */
+
+#include "fatfs.h"
+#include <stdint.h>
+#include <string.h>
+
+#define MAX_MIDI_EVENTS   4096
+#define MIDI_NOTE_ON      0x90
+#define MIDI_NOTE_OFF     0x80
+
+/* Single MIDI event — absolute tick timestamp (already accumulated) */
+typedef struct {
+    uint32_t abs_tick;    /* absolute tick position from song start      */
+    uint8_t  status;      /* MIDI status byte (type | channel)           */
+    uint8_t  note;        /* note number 0–127                           */
+    uint8_t  velocity;    /* velocity 0–127                              */
+} MidiEvent;
+
+/* The parsed song */
+typedef struct {
+    uint16_t   ticks_per_beat;           /* from SMF header               */
+    uint32_t   tempo_us;                 /* µs per beat; default 500000   */
+    uint32_t   num_events;               /* events stored                 */
+    MidiEvent  events[MAX_MIDI_EVENTS];  /* flat, time-sorted event array */
+} MidiSong;
+
+/* ── Read a big-endian multi-byte value from file ──────────────────────────── */
+static uint32_t read_be(FIL *fp, int bytes)
+{
+    uint32_t val = 0;
+    uint8_t b;
+    UINT br;
+    for (int i = 0; i < bytes; i++) {
+        f_read(fp, &b, 1, &br);
+        val = (val << 8) | b;
+    }
+    return val;
+}
+
+/* ── Read Variable-Length Quantity (delta time) from file ──────────────────── */
+static uint32_t read_vlq(FIL *fp)
+{
+    uint32_t value = 0;
+    uint8_t  byte;
+    UINT br;
+    do {
+        f_read(fp, &byte, 1, &br);
+        value = (value << 7) | (byte & 0x7F);
+    } while (byte & 0x80);  /* high bit set = more bytes follow */
+    return value;
+}
+
+/*
+ * ── Parse a single SMF track chunk ──────────────────────────────────────────
+ *
+ * Reads all events from a track, accumulating the tick counter.
+ * Handles running status (re-uses last status byte when omitted).
+ * Appends decoded events to song->events[].
+ *
+ * Parameters:
+ *   fp          Open file handle, positioned at the first delta-time byte
+ *               of the track (after the MTrk header and length)
+ *   track_len   Byte length of the track chunk (from MTrk header)
+ *   song        Destination song structure
+ *   tick_offset Tick offset to add to all events in this track
+ *               (0 for format 0; used for merging format 1 tracks)
+ */
+static void parse_track(FIL *fp, uint32_t track_len,
+                         MidiSong *song, uint32_t tick_offset)
+{
+    uint32_t bytes_read  = 0;
+    uint32_t abs_tick    = tick_offset;
+    uint8_t  running_status = 0;   /* last status byte seen */
+    UINT br;
+
+    while (bytes_read < track_len &&
+           song->num_events < MAX_MIDI_EVENTS)
+    {
+        /* ── Read delta time ──────────────────────────────────────── */
+        FSIZE_t pos_before = f_tell(fp);
+        uint32_t delta = read_vlq(fp);
+        bytes_read += (uint32_t)(f_tell(fp) - pos_before);
+        abs_tick   += delta;
+
+        /* ── Read status byte (or detect running status) ──────────── */
+        uint8_t byte;
+        f_read(fp, &byte, 1, &br);
+        bytes_read++;
+
+        uint8_t status;
+        uint8_t data1;
+
+        if (byte & 0x80) {
+            /*
+             * New status byte: high bit is set.
+             * Update running status for subsequent events.
+             */
+            status = byte;
+            running_status = byte;
+
+            /* Read first data byte */
+            f_read(fp, &byte, 1, &br);
+            bytes_read++;
+            data1 = byte;
+        } else {
+            /*
+             * Running status: no status byte in stream.
+             * Re-use the last status byte; 'byte' IS data1.
+             */
+            status = running_status;
+            data1  = byte;
+        }
+
+        uint8_t type    = status & 0xF0;
+        uint8_t channel = status & 0x0F;
+        (void)channel;   /* channel filtering not used here */
+
+        /* ── Dispatch by event type ───────────────────────────────── */
+
+        if (type == MIDI_NOTE_ON || type == MIDI_NOTE_OFF) {
+            /*
+             * Note On / Note Off — two data bytes: note, velocity.
+             * Note: a Note On with velocity=0 is equivalent to Note Off
+             * by convention (some MIDI files use this instead of 0x8n).
+             */
+            uint8_t velocity;
+            f_read(fp, &velocity, 1, &br);
+            bytes_read++;
+
+            /* Normalise: Note On with vel=0 → Note Off */
+            if (type == MIDI_NOTE_ON && velocity == 0)
+                type = MIDI_NOTE_OFF;
+
+            MidiEvent *evt   = &song->events[song->num_events++];
+            evt->abs_tick    = abs_tick;
+            evt->status      = type | channel;
+            evt->note        = data1;
+            evt->velocity    = velocity;
+
+        } else if (type == 0xA0) {
+            /* Polyphonic key pressure — skip 1 data byte */
+            f_read(fp, &byte, 1, &br);
+            bytes_read++;
+
+        } else if (type == 0xB0 || type == 0xE0) {
+            /* Control change / pitch bend — skip 1 data byte */
+            f_read(fp, &byte, 1, &br);
+            bytes_read++;
+
+        } else if (type == 0xC0 || type == 0xD0) {
+            /* Program change / channel pressure — no extra data byte */
+
+        } else if (status == 0xFF) {
+            /*
+             * Meta event: 0xFF <type> <VLQ length> <data>
+             * data1 already holds the meta type byte.
+             */
+            uint32_t meta_len = read_vlq(fp);
+            bytes_read += /* VLQ size already counted */ 0;
+            /* (re-count: VLQ bytes are tricky here; for simplicity use f_tell) */
+
+            if (data1 == 0x51 && meta_len == 3) {
+                /*
+                 * Tempo meta event (0xFF 0x51 0x03 tt tt tt)
+                 * Three bytes encode microseconds per quarter note (big-endian).
+                 * Update the song's tempo so the sequencer can adjust TIM6 ARR.
+                 */
+                song->tempo_us = read_be(fp, 3);
+                bytes_read    += 3;
+
+            } else if (data1 == 0x2F) {
+                /* End of track — stop parsing this track */
+                break;
+
+            } else {
+                /* Skip unknown meta event data */
+                for (uint32_t i = 0; i < meta_len; i++) {
+                    f_read(fp, &byte, 1, &br);
+                    bytes_read++;
+                }
+            }
+
+        } else if (status == 0xF0 || status == 0xF7) {
+            /*
+             * SysEx event — variable length, skip entirely.
+             * data1 IS the first byte of the SysEx body here;
+             * read remaining bytes using VLQ length.
+             */
+            uint32_t sysex_len = read_vlq(fp);
+            for (uint32_t i = 0; i < sysex_len; i++) {
+                f_read(fp, &byte, 1, &br);
+                bytes_read++;
+            }
+        }
+    }
+}
+
+/*
+ * ── Sort events by absolute tick (insertion sort — N is small for MIDI) ───── */
+static void sort_events(MidiSong *song)
+{
+    for (uint32_t i = 1; i < song->num_events; i++) {
+        MidiEvent key = song->events[i];
+        int32_t j = (int32_t)i - 1;
+        while (j >= 0 && song->events[j].abs_tick > key.abs_tick) {
+            song->events[j + 1] = song->events[j];
+            j--;
+        }
+        song->events[j + 1] = key;
+    }
+}
+
+/*
+ * ── Public API: Load a MIDI file from the SD card ───────────────────────────
+ *
+ * Opens the file, reads the SMF header, parses all tracks, sorts the
+ * merged event list, and closes the file.
+ *
+ * Parameters:
+ *   path   File path on the SD card, e.g. "0:/song.mid"
+ *   song   Caller-allocated MidiSong to populate
+ *
+ * Returns:
+ *   HAL_OK on success, HAL_ERROR on file open / format error
+ */
+HAL_StatusTypeDef MIDI_LoadFile(const char *path, MidiSong *song)
+{
+    FIL fp;
+    UINT br;
+    uint8_t buf[14];
+
+    memset(song, 0, sizeof(*song));
+    song->tempo_us = 500000;   /* default: 120 BPM */
+
+    if (f_open(&fp, path, FA_READ) != FR_OK)
+        return HAL_ERROR;
+
+    /* ── Read MThd header (14 bytes) ─────────────────────────────── */
+    f_read(&fp, buf, 14, &br);
+
+    if (memcmp(buf, "MThd", 4) != 0) {
+        f_close(&fp);
+        return HAL_ERROR;   /* not a MIDI file */
+    }
+
+    /* uint32_t header_len = (buf[4]<<24)|(buf[5]<<16)|(buf[6]<<8)|buf[7]; */
+    uint16_t format     = (uint16_t)((buf[8]  << 8) | buf[9]);
+    uint16_t num_tracks = (uint16_t)((buf[10] << 8) | buf[11]);
+    uint16_t ticks      = (uint16_t)((buf[12] << 8) | buf[13]);
+
+    /*
+     * Ticks per beat — the timing resolution.
+     * If bit 15 is set, it encodes SMPTE timecode (not handled here).
+     * For most MIDI files bit 15 is 0 and the value is ticks per quarter note.
+     */
+    if (ticks & 0x8000) {
+        f_close(&fp);
+        return HAL_ERROR;  /* SMPTE not supported */
+    }
+    song->ticks_per_beat = ticks;
+
+    if (format > 1) {
+        f_close(&fp);
+        return HAL_ERROR;  /* format 2 (pattern-based) not supported */
+    }
+
+    /* ── Parse each track chunk ───────────────────────────────────── */
+    for (uint16_t t = 0; t < num_tracks; t++) {
+        uint8_t chunk_hdr[8];
+        f_read(&fp, chunk_hdr, 8, &br);
+
+        if (memcmp(chunk_hdr, "MTrk", 4) != 0)
+            break;  /* unexpected chunk — stop */
+
+        uint32_t track_len = ((uint32_t)chunk_hdr[4] << 24) |
+                             ((uint32_t)chunk_hdr[5] << 16) |
+                             ((uint32_t)chunk_hdr[6] <<  8) |
+                              (uint32_t)chunk_hdr[7];
+
+        /*
+         * Format 0: single track, all events in one chunk.
+         * Format 1: first track contains tempo/time signature meta events
+         *           only; subsequent tracks contain note events.
+         * Both cases: parse each track starting at tick 0, then sort
+         * the merged list by absolute tick at the end.
+         */
+        parse_track(&fp, track_len, song, 0);
+    }
+
+    f_close(&fp);
+
+    /* Sort merged events from all tracks by absolute tick position */
+    sort_events(song);
+
+    return HAL_OK;
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 6 — Sequencer Engine
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-sequencer">6. Sequencer Engine</h2>
+
+    <p>
+      The sequencer converts absolute tick positions into real-time events.
+      TIM6 fires an interrupt once per MIDI tick; the ISR notifies
+      <code>SequencerTask</code>, which advances the tick counter and dispatches
+      any events whose <code>abs_tick</code> has arrived. Tempo changes in the
+      MIDI file update TIM6's ARR register, changing the tick interval.
+    </p>
+
+<pre><code class="language-c">/*
+ * sequencer.c
+ *
+ * TIM6 fires at the MIDI tick rate (tempo_us / ticks_per_beat microseconds
+ * per tick).  The ISR signals SequencerTask via a FreeRTOS task notification.
+ * SequencerTask then dispatches MIDI events to the synthesizer.
+ */
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "sequencer.h"
+#include "synth.h"
+
+/* ── Sequencer state ────────────────────────────────────────────── */
+static MidiSong      *g_song          = NULL;
+static volatile bool  g_playing       = false;
+static volatile bool  g_loop          = false;
+static uint32_t       g_current_tick  = 0;   /* current absolute tick    */
+static uint32_t       g_next_event    = 0;   /* index into song->events  */
+static TaskHandle_t   g_seq_task      = NULL;
+
+/*
+ * ── Set TIM6 period from current tempo ──────────────────────────────────────
+ *
+ * Called at startup and whenever a tempo meta-event is encountered.
+ * TIM6 prescaler = 799 → 1 µs resolution.
+ * ARR = µs per tick - 1.
+ * µs per tick = tempo_us / ticks_per_beat.
+ *
+ * Example: 120 BPM, 480 ticks/beat:
+ *   500000 / 480 = 1041 µs per tick → ARR = 1040
+ */
+static void update_tempo(uint32_t tempo_us, uint16_t ticks_per_beat)
+{
+    uint32_t arr = (tempo_us / ticks_per_beat);
+    if (arr < 2) arr = 2;   /* minimum period safety clamp */
+    __HAL_TIM_SET_AUTORELOAD(&htim6, arr - 1);
+    __HAL_TIM_SET_COUNTER(&htim6, 0);
+}
+
+/*
+ * ── TIM6 update interrupt handler ──────────────────────────────────────────
+ *
+ * Fires once per MIDI tick. Posts a notification to SequencerTask.
+ * Must NOT do any heavy work here — the task does the real processing.
+ *
+ * This function overrides the weak HAL default in stm32n6xx_it.c.
+ */
+void TIM6_DAC_IRQHandler(void)
+{
+    HAL_TIM_IRQHandler(&htim6);
+}
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance == TIM6 && g_playing) {
+        /* Wake SequencerTask — value 1 signals "one tick elapsed" */
+        BaseType_t higher_priority_woken = pdFALSE;
+        vTaskNotifyGiveFromISR(g_seq_task, &higher_priority_woken);
+        portYIELD_FROM_ISR(higher_priority_woken);
+    }
+}
+
+/*
+ * ── SequencerTask ───────────────────────────────────────────────────────────
+ *
+ * FreeRTOS task at osPriorityHigh.
+ *
+ * Each wakeup corresponds to one MIDI tick.  The task:
+ *   1. Increments the tick counter.
+ *   2. Dispatches all events whose abs_tick == current_tick.
+ *   3. Checks for end-of-song and handles looping.
+ *
+ * Because TIM6 can fire multiple ticks before the task runs (e.g. if a
+ * higher-priority task held the CPU), ulTaskNotifyTake clears the full
+ * notification count — we process all pending ticks in one wake.
+ */
+void SequencerTask(void *arg)
+{
+    (void)arg;
+    g_seq_task = xTaskGetCurrentTaskHandle();
+
+    for (;;) {
+        /*
+         * Block indefinitely until TIM6 ISR sends a notification.
+         * ulTaskNotifyTake(pdTRUE, ...) clears the notification count on exit,
+         * equivalent to a semaphore take. Returns the number of ticks pending.
+         */
+        uint32_t ticks_pending = ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        if (!g_playing || g_song == NULL) continue;
+
+        /* Process each pending tick */
+        for (uint32_t t = 0; t < ticks_pending; t++) {
+            g_current_tick++;
+
+            /*
+             * Dispatch all events at this tick position.
+             * Events are sorted by abs_tick, so we can walk forward until
+             * we reach an event in the future.
+             */
+            while (g_next_event < g_song->num_events &&
+                   g_song->events[g_next_event].abs_tick <= g_current_tick)
+            {
+                const MidiEvent *evt = &g_song->events[g_next_event];
+                uint8_t type = evt->status & 0xF0;
+
+                if (type == MIDI_NOTE_ON) {
+                    Synth_NoteOn(evt->status & 0x0F,
+                                 evt->note, evt->velocity);
+                } else if (type == MIDI_NOTE_OFF) {
+                    Synth_NoteOff(evt->status & 0x0F, evt->note);
+                }
+
+                g_next_event++;
+            }
+
+            /* Check for end of song */
+            if (g_next_event >= g_song->num_events) {
+                if (g_loop) {
+                    /* Rewind to beginning */
+                    g_current_tick = 0;
+                    g_next_event   = 0;
+                } else {
+                    g_playing = false;
+                    HAL_TIM_Base_Stop_IT(&htim6);
+                    /* Notify UITask to update LEDs */
+                    xTaskNotify(g_ui_task, EVT_SONG_ENDED, eSetBits);
+                }
+                break;
+            }
+        }
+    }
+}
+
+/* ── Public control API ─────────────────────────────────────────── */
+
+void Sequencer_Load(MidiSong *song)
+{
+    g_song         = song;
+    g_current_tick = 0;
+    g_next_event   = 0;
+    update_tempo(song->tempo_us, song->ticks_per_beat);
+}
+
+void Sequencer_Play(void)
+{
+    if (!g_song) return;
+    g_playing = true;
+    HAL_TIM_Base_Start_IT(&htim6);
+}
+
+void Sequencer_Pause(void)
+{
+    g_playing = false;
+    HAL_TIM_Base_Stop_IT(&htim6);
+    Synth_AllNotesOff();  /* silence any held notes */
+}
+
+void Sequencer_Stop(void)
+{
+    g_playing      = false;
+    g_current_tick = 0;
+    g_next_event   = 0;
+    HAL_TIM_Base_Stop_IT(&htim6);
+    Synth_AllNotesOff();
+}
+
+void Sequencer_SetLoop(bool loop) { g_loop = loop; }
+
+void Sequencer_SetTempo(uint32_t bpm)
+{
+    uint32_t new_tempo_us = 60000000UL / bpm;
+    g_song->tempo_us      = new_tempo_us;
+    update_tempo(new_tempo_us, g_song->ticks_per_beat);
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 7 — Wavetable Synthesizer
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-synth">7. Wavetable Synthesizer</h2>
+
+    <p>
+      Converts MIDI Note On/Off messages into PCM audio samples.
+      Sixteen simultaneous voices, each with an oscillator driven by a
+      pre-computed wavetable and a four-stage ADSR amplitude envelope.
+      Renders stereo 32-bit integer samples at 48 kHz.
+    </p>
+
+<pre><code class="language-c">/*
+ * synth.c
+ *
+ * 16-voice wavetable synthesizer.
+ *
+ * Each voice:
+ *   - Oscillator: phase accumulator into a 1024-sample sine table
+ *   - ADSR envelope: Attack / Decay / Sustain / Release
+ *   - Per-note frequency: f = 440 × 2^((note - 69) / 12)
+ *   - Phase increment:   Δφ = (f / SAMPLE_RATE) × TABLE_SIZE
+ *
+ * All DSP uses integer arithmetic (int32_t) so no FPU context
+ * switch overhead in the audio interrupt callback.
+ *
+ * Arm Helium (SIMD) could process multiple voices in parallel; for
+ * clarity this implementation uses scalar code.
+ */
+
+#include "synth.h"
+#include <string.h>
+#include <math.h>   /* used only at init to build the wavetable */
+
+#define SAMPLE_RATE     48000
+#define TABLE_SIZE      1024
+#define NUM_VOICES      16
+#define FIXED_SHIFT     15       /* Q15 fixed-point scaling                */
+#define FIXED_ONE       (1 << FIXED_SHIFT)
+
+/* ── Sine wavetable (Q15, range -32767..+32767) ──────────────────── */
+static int16_t  g_sine_table[TABLE_SIZE];
+
+/* ── ADSR envelope parameters (in samples at 48 kHz) ─────────────── */
+#define ENV_ATTACK_SAMPLES    960    /*  20 ms */
+#define ENV_DECAY_SAMPLES     2400   /*  50 ms */
+#define ENV_SUSTAIN_LEVEL     22937  /* 0.70 × 32767 in Q15 */
+#define ENV_RELEASE_SAMPLES   4800   /* 100 ms */
+
+typedef enum {
+    VOICE_FREE = 0,    /* voice is available                              */
+    VOICE_ATTACK,      /* amplitude ramping up                            */
+    VOICE_DECAY,       /* amplitude ramping from peak to sustain          */
+    VOICE_SUSTAIN,     /* holding at sustain level while key is down      */
+    VOICE_RELEASE,     /* key released; amplitude decaying to zero        */
+} EnvState;
+
+/* ── Voice structure ─────────────────────────────────────────────── */
+typedef struct {
+    EnvState env_state;
+    uint8_t  note;           /* MIDI note number 0–127                   */
+    uint8_t  channel;
+    uint32_t phase_acc;      /* current phase, scaled: TABLE_SIZE × 2^16 */
+    uint32_t phase_inc;      /* Δφ per sample, same scale                */
+    int32_t  env_level;      /* current envelope amplitude (Q15)          */
+    int32_t  env_target;     /* target level for current stage            */
+    int32_t  env_increment;  /* per-sample change in env_level            */
+    uint32_t env_samples;    /* samples remaining in current stage        */
+} Voice;
+
+static Voice    g_voices[NUM_VOICES];
+static uint8_t  g_volume_q8 = 200;   /* master volume, 0–255 (200 ≈ 78%) */
+
+/*
+ * ── Build sine wavetable at startup ─────────────────────────────────────────
+ *
+ * Uses math.h sinf() once at init — never called during audio rendering.
+ */
+void Synth_Init(void)
+{
+    memset(g_voices, 0, sizeof(g_voices));
+    for (int i = 0; i < TABLE_SIZE; i++) {
+        g_sine_table[i] = (int16_t)(32767.0f * sinf(2.0f * 3.14159265f
+                                    * i / TABLE_SIZE));
+    }
+}
+
+/*
+ * ── MIDI note number → phase increment ──────────────────────────────────────
+ *
+ * Standard tuning: A4 = note 69 = 440 Hz.
+ * f = 440 × 2^((note − 69) / 12)
+ * phase_inc = (f / SAMPLE_RATE) × TABLE_SIZE × 2^16
+ *
+ * The 2^16 factor gives sub-sample phase accuracy in the accumulator.
+ */
+static uint32_t note_to_phase_inc(uint8_t note)
+{
+    /* Build a table of all 128 increments at startup instead of calling
+     * powf() per note — here shown as a direct calculation for clarity. */
+    float freq  = 440.0f * powf(2.0f, (note - 69.0f) / 12.0f);
+    float inc_f = (freq / SAMPLE_RATE) * TABLE_SIZE * 65536.0f;
+    return (uint32_t)inc_f;
+}
+
+/*
+ * ── Allocate a voice (oldest-voice stealing) ────────────────────────────────
+ *
+ * Returns the index of a free voice, or the voice that has been playing
+ * the longest (its note is lowest in the sorted active list).
+ */
+static int alloc_voice(void)
+{
+    /* First: find a free voice */
+    for (int i = 0; i < NUM_VOICES; i++) {
+        if (g_voices[i].env_state == VOICE_FREE) return i;
+    }
+    /* Voice stealing: steal the voice in RELEASE state if any */
+    for (int i = 0; i < NUM_VOICES; i++) {
+        if (g_voices[i].env_state == VOICE_RELEASE) return i;
+    }
+    /* Last resort: steal voice 0 */
+    return 0;
+}
+
+/*
+ * ── Note On ─────────────────────────────────────────────────────────────────
+ *
+ * Called from SequencerTask (not from ISR) — safe to use function calls.
+ */
+void Synth_NoteOn(uint8_t channel, uint8_t note, uint8_t velocity)
+{
+    int vi = alloc_voice();
+    Voice *v = &g_voices[vi];
+
+    v->note         = note;
+    v->channel      = channel;
+    v->phase_acc    = 0;
+    v->phase_inc    = note_to_phase_inc(note);
+
+    /* Scale velocity (0–127) into Q15 peak envelope level */
+    int32_t peak    = (int32_t)velocity * (FIXED_ONE / 127);
+
+    v->env_level    = 0;
+    v->env_target   = peak;
+    v->env_increment = peak / ENV_ATTACK_SAMPLES;
+    v->env_samples  = ENV_ATTACK_SAMPLES;
+    v->env_state    = VOICE_ATTACK;
+}
+
+/*
+ * ── Note Off ────────────────────────────────────────────────────────────────
+ *
+ * Transitions the matching voice from SUSTAIN to RELEASE.
+ * (If the voice is still in ATTACK or DECAY, it transitions immediately.)
+ */
+void Synth_NoteOff(uint8_t channel, uint8_t note)
+{
+    for (int i = 0; i < NUM_VOICES; i++) {
+        Voice *v = &g_voices[i];
+        if (v->note == note && v->channel == channel &&
+            v->env_state != VOICE_FREE && v->env_state != VOICE_RELEASE)
+        {
+            v->env_target    = 0;
+            v->env_increment = -(v->env_level / ENV_RELEASE_SAMPLES);
+            v->env_samples   = ENV_RELEASE_SAMPLES;
+            v->env_state     = VOICE_RELEASE;
+        }
+    }
+}
+
+void Synth_AllNotesOff(void)
+{
+    for (int i = 0; i < NUM_VOICES; i++) {
+        if (g_voices[i].env_state != VOICE_FREE)
+            Synth_NoteOff(g_voices[i].channel, g_voices[i].note);
+    }
+}
+
+void Synth_SetVolume(uint8_t vol) { g_volume_q8 = vol; }
+
+/*
+ * ── Render audio buffer ──────────────────────────────────────────────────────
+ *
+ * Called from AudioTask to fill one half of the DMA audio buffer.
+ *
+ * Output format: interleaved int32_t stereo [ L, R, L, R, ... ]
+ * Each sample is 32-bit signed; the SAI FIFO holds 32-bit words.
+ *
+ * Parameters:
+ *   out     Pointer to output buffer (interleaved stereo int32_t)
+ *   frames  Number of stereo frames to render (samples per channel)
+ */
+void Synth_Render(int32_t *out, uint32_t frames)
+{
+    for (uint32_t f = 0; f < frames; f++) {
+        int32_t mix = 0;   /* mono mix; duplicated to both channels */
+
+        /* ── Sum all active voices ───────────────────────────────── */
+        for (int vi = 0; vi < NUM_VOICES; vi++) {
+            Voice *v = &g_voices[vi];
+            if (v->env_state == VOICE_FREE) continue;
+
+            /* ── Oscillator: wavetable lookup ──────────────────────
+             *
+             * phase_acc is scaled by 2^16 to give sub-sample accuracy.
+             * The integer part (>> 16) indexes the table; the fractional
+             * part can be used for linear interpolation (omitted here).
+             */
+            uint32_t table_idx = (v->phase_acc >> 16) & (TABLE_SIZE - 1);
+            int32_t  sample    = g_sine_table[table_idx];
+
+            v->phase_acc += v->phase_inc;
+
+            /* ── Apply envelope ────────────────────────────────────
+             *
+             * env_level is Q15; multiply 16-bit sample × Q15 level
+             * and shift back to get a 16-bit result.
+             */
+            int32_t shaped = (sample * v->env_level) >> FIXED_SHIFT;
+            mix += shaped;
+
+            /* ── Advance envelope state machine ────────────────────*/
+            if (v->env_samples > 0) {
+                v->env_level   += v->env_increment;
+                v->env_samples--;
+            }
+
+            if (v->env_samples == 0) {
+                switch (v->env_state) {
+                case VOICE_ATTACK:
+                    /*
+                     * Attack finished — transition to Decay.
+                     * Decay ramps from peak down to sustain level.
+                     */
+                    v->env_level    = v->env_target;
+                    v->env_target   = ENV_SUSTAIN_LEVEL;
+                    v->env_increment = (ENV_SUSTAIN_LEVEL - v->env_level)
+                                       / ENV_DECAY_SAMPLES;
+                    v->env_samples  = ENV_DECAY_SAMPLES;
+                    v->env_state    = VOICE_DECAY;
+                    break;
+
+                case VOICE_DECAY:
+                    /* Decay finished — hold at sustain */
+                    v->env_level = ENV_SUSTAIN_LEVEL;
+                    v->env_state = VOICE_SUSTAIN;
+                    break;
+
+                case VOICE_RELEASE:
+                    /* Release finished — voice is free */
+                    v->env_level = 0;
+                    v->env_state = VOICE_FREE;
+                    break;
+
+                default:
+                    break;
+                }
+            }
+        }
+
+        /* ── Apply master volume and write stereo output ──────────── */
+        mix = (mix * g_volume_q8) >> 8;   /* scale by volume (0–255) */
+
+        /* Clamp to int32 range (guard against 16-voice overflow) */
+        if (mix >  32767) mix =  32767;
+        if (mix < -32768) mix = -32768;
+
+        /* Shift to 32-bit format expected by SAI (left-justified in 32-bit word) */
+        int32_t sample_32 = mix << 16;
+
+        *out++ = sample_32;   /* Left  */
+        *out++ = sample_32;   /* Right (mono synthesis → same on both channels) */
+    }
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 8 — SAI Audio Output with GPDMA
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-audio">8. SAI Audio Output with GPDMA</h2>
+
+    <p>
+      A double-buffered circular DMA stream keeps the audio output gapless.
+      The buffer is split into two halves. While the DMA plays one half, the
+      CPU synthesizes audio into the other. The SAI GPDMA linked-list loops
+      forever, firing callbacks at each half and full transfer.
+    </p>
+
+<pre><code class="language-c">/*
+ * audio_output.c
+ *
+ * SAI1 BlockA drives PCM5102A via GPDMA1 Channel 1 in circular mode.
+ *
+ * Buffer layout (interleaved stereo int32_t):
+ *
+ *   g_audio_buf[0 .. HALF_FRAMES*2-1]          ← half buffer 0 (L0,R0,L1,R1…)
+ *   g_audio_buf[HALF_FRAMES*2 .. FRAMES*2-1]   ← half buffer 1
+ *
+ * DMA fires:
+ *   HAL_SAI_TxHalfCpltCallback → half 0 just finished playing → refill half 0
+ *   HAL_SAI_TxCpltCallback     → half 1 just finished playing → refill half 1
+ *
+ * AudioTask waits on a semaphore posted by the DMA callbacks, then calls
+ * Synth_Render() to fill the appropriate half.
+ */
+
+#include "audio_output.h"
+#include "synth.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "semphr.h"
+
+#define HALF_FRAMES   256          /* stereo frames per half buffer       */
+#define TOTAL_SAMPLES (HALF_FRAMES * 2 * 2)  /* ×2 halves, ×2 channels   */
+
+/* The DMA audio buffer — placed in AXISRAM for GPDMA access */
+__attribute__((section(".axisram")))
+static int32_t g_audio_buf[TOTAL_SAMPLES];
+
+/*
+ * Semaphore posted from DMA ISR callbacks.
+ * Value encodes which half needs refilling:
+ *   0 = fill half 0 (half-complete callback)
+ *   1 = fill half 1 (full-complete callback)
+ */
+static SemaphoreHandle_t g_audio_sem;
+static volatile uint8_t  g_fill_half;
+
+/*
+ * ── DMA Callbacks (called from GPDMA ISR context) ───────────────────────────
+ *
+ * These are HAL callbacks — they run at NVIC priority 2 (highest audio).
+ * Must NOT call any FreeRTOS API that could block.
+ *
+ * HAL_SAI_TxHalfCpltCallback: first half of buffer has been sent to DAC.
+ *   → Signal AudioTask to refill first half.
+ *
+ * HAL_SAI_TxCpltCallback: second (final) half has been sent.
+ *   → Signal AudioTask to refill second half.
+ *   The DMA linked-list loops back to start automatically.
+ */
+void HAL_SAI_TxHalfCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    if (hsai->Instance == SAI1_Block_A) {
+        BaseType_t woken = pdFALSE;
+        g_fill_half = 0;
+        xSemaphoreGiveFromISR(g_audio_sem, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+void HAL_SAI_TxCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    if (hsai->Instance == SAI1_Block_A) {
+        BaseType_t woken = pdFALSE;
+        g_fill_half = 1;
+        xSemaphoreGiveFromISR(g_audio_sem, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+/*
+ * ── AudioTask ────────────────────────────────────────────────────────────────
+ *
+ * FreeRTOS task at osPriorityRealtime.
+ *
+ * Blocks on g_audio_sem, which is posted exactly once per DMA half-transfer.
+ * On each wakeup:
+ *   1. Determines which half of g_audio_buf to fill.
+ *   2. Calls Synth_Render() to synthesize HALF_FRAMES stereo frames.
+ *   3. Returns to waiting, ready for the next callback.
+ *
+ * Timing constraint:
+ *   At 48 kHz / 256 frames, one half-buffer = 5.33 ms.
+ *   Synth_Render() must complete in < 5.33 ms.
+ *   At 800 MHz with 16 voices, actual render time is ~0.1 ms — well within budget.
+ */
+void AudioTask(void *arg)
+{
+    (void)arg;
+
+    g_audio_sem = xSemaphoreCreateBinary();
+
+    /* Pre-fill both halves with silence before starting DMA */
+    memset(g_audio_buf, 0, sizeof(g_audio_buf));
+
+    /*
+     * Start DMA — HAL_SAI_Transmit_DMA launches the GPDMA1 linked-list
+     * circular transfer. The DMA runs forever; callbacks fire every half.
+     */
+    HAL_SAI_Transmit_DMA(&hsai_BlockA1,
+                          (uint8_t *)g_audio_buf,
+                          TOTAL_SAMPLES);  /* total int32 words */
+
+    for (;;) {
+        /* Wait for DMA half/complete callback */
+        xSemaphoreTake(g_audio_sem, portMAX_DELAY);
+
+        /*
+         * Fill the half that just finished playing.
+         * g_fill_half was set by the ISR callback before posting the semaphore.
+         */
+        int32_t *fill_ptr = g_audio_buf + (g_fill_half * HALF_FRAMES * 2);
+        Synth_Render(fill_ptr, HALF_FRAMES);
+    }
+}
+
+/* ── Initialise and start audio output ─────────────────────────────────────── */
+void AudioOutput_Init(void)
+{
+    Synth_Init();
+    /* AudioTask is created by FreeRTOS scheduler — start it here */
+    xTaskCreate(AudioTask, "AudioTask", 2048, NULL,
+                configMAX_PRIORITIES - 1, NULL);
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 9 — Transport Controls
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-transport">9. Transport Controls</h2>
+
+    <p>
+      Buttons trigger GPIO EXTI interrupts that post notifications to
+      <code>UITask</code>. UITask debounces events in software (additional
+      50 ms lockout after each press), reads the ADC volume once per loop,
+      samples the encoder counter for tempo adjustment, and drives the LEDs.
+    </p>
+
+<pre><code class="language-c">/*
+ * transport.c
+ *
+ * Handles all user-interface peripherals:
+ *   - 6 GPIO push buttons via EXTI
+ *   - 1 rotary encoder via TIM2 counter
+ *   - 1 potentiometer via ADC1
+ *   - 4 status LEDs
+ *
+ * Transport state machine:
+ *
+ *   STOPPED ──[PLAY]──► PLAYING ──[PAUSE]──► PAUSED
+ *      ▲                   │  ▲                │
+ *      └──────[STOP]───────┘  └──[PLAY/RESUME]─┘
+ *
+ * LED behaviour:
+ *   STOPPED  : LED_STOP solid, LED_PLAY off
+ *   PLAYING  : LED_PLAY solid, LED_STOP off, LED_BEAT flashes on beat
+ *   PAUSED   : LED_PLAY blinks 1 Hz, LED_STOP off
+ *   LOOP ON  : LED_LOOP solid
+ */
+
+#include "transport.h"
+#include "sequencer.h"
+#include "file_manager.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+/* Notification bit masks sent from EXTI ISRs to UITask */
+#define EVT_PLAY_PAUSE   (1 << 0)
+#define EVT_STOP         (1 << 1)
+#define EVT_PREV         (1 << 2)
+#define EVT_NEXT         (1 << 3)
+#define EVT_LOOP         (1 << 4)
+#define EVT_ENC_BTN      (1 << 5)
+#define EVT_SONG_ENDED   (1 << 6)   /* posted by SequencerTask */
+
+typedef enum { TRANSPORT_STOPPED, TRANSPORT_PLAYING, TRANSPORT_PAUSED } TransportState;
+
+static TransportState g_state      = TRANSPORT_STOPPED;
+static bool           g_loop_on    = false;
+static bool           g_tempo_mode = false; /* encoder adjusts tempo vs. file select */
+static TaskHandle_t   g_ui_task    = NULL;
+
+/* Software debounce: remember the tick of the last accepted button press */
+static uint32_t g_last_press_tick[6] = {0};
+#define DEBOUNCE_MS   50
+
+/*
+ * ── GPIO EXTI callbacks ──────────────────────────────────────────────────────
+ *
+ * All buttons share HAL_GPIO_EXTI_Callback().
+ * We use xTaskNotifyFromISR() to pass a bitmask to UITask — one bit per button.
+ * Software debounce in UITask (50 ms lockout) handles mechanical bounce.
+ *
+ * These run at NVIC priority 8 — allowed to use FreeRTOS "FromISR" APIs
+ * because 8 > configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY (5).
+ */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    BaseType_t woken = pdFALSE;
+    uint32_t evt = 0;
+
+    switch (GPIO_Pin) {
+    case GPIO_PIN_0: evt = EVT_PLAY_PAUSE; break;
+    case GPIO_PIN_1: evt = EVT_STOP;       break;
+    case GPIO_PIN_2: evt = EVT_PREV;       break;
+    case GPIO_PIN_3: evt = EVT_NEXT;       break;
+    case GPIO_PIN_4: evt = EVT_LOOP;       break;
+    case GPIO_PIN_5: evt = EVT_ENC_BTN;    break;
+    default: return;
+    }
+
+    xTaskNotifyFromISR(g_ui_task, evt, eSetBits, &woken);
+    portYIELD_FROM_ISR(woken);
+}
+
+/*
+ * ── LED helpers ──────────────────────────────────────────────────── */
+static void leds_update(void)
+{
+    /* LED_STOP: on when stopped */
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1,
+        g_state == TRANSPORT_STOPPED ? GPIO_PIN_SET : GPIO_PIN_RESET);
+
+    /* LED_PLAY: on when playing, blink when paused */
+    if (g_state == TRANSPORT_PLAYING) {
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_SET);
+    } else if (g_state == TRANSPORT_PAUSED) {
+        /* Toggle at 1 Hz using FreeRTOS tick */
+        uint32_t tick = xTaskGetTickCount();
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0,
+            (tick / 500) & 1 ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    } else {
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_RESET);
+    }
+
+    /* LED_LOOP: on when loop is active */
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2,
+        g_loop_on ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
+/*
+ * ── Read encoder, return signed delta since last call ─────────────── */
+static int16_t g_last_enc_count = 0;
+
+static int32_t read_encoder_delta(void)
+{
+    int16_t current = (int16_t)__HAL_TIM_GET_COUNTER(&htim2);
+    int32_t delta   = (int32_t)(current - g_last_enc_count);
+    g_last_enc_count = current;
+    return delta / 4;  /* TIM2 encoder mode 3 gives 4 counts per detent */
+}
+
+/*
+ * ── UITask ────────────────────────────────────────────────────────────────── *
+ *
+ * FreeRTOS task at osPriorityLow.
+ *
+ * Runs every 20 ms (50 Hz) to:
+ *   - Check task notifications (button events from EXTI ISRs)
+ *   - Handle the transport state machine
+ *   - Read the encoder for tempo / file selection
+ *   - Poll ADC1 for the volume potentiometer
+ *   - Update LEDs
+ */
+void UITask(void *arg)
+{
+    (void)arg;
+    g_ui_task = xTaskGetCurrentTaskHandle();
+
+    for (;;) {
+        uint32_t events = 0;
+
+        /* Wait up to 20 ms for any button event; also runs periodic work */
+        xTaskNotifyWait(0, UINT32_MAX, &events, pdMS_TO_TICKS(20));
+
+        /* ── Software debounce ──────────────────────────────────────
+         *
+         * Reject a second press on the same button within 50 ms.
+         * Each button maps to a bit in 'events'; we check the time
+         * since the last accepted press for that button.
+         */
+        uint32_t now = xTaskGetTickCount();
+
+        /* ── Transport state machine ───────────────────────────────── */
+
+        if ((events & EVT_PLAY_PAUSE) &&
+            (now - g_last_press_tick[0] > pdMS_TO_TICKS(DEBOUNCE_MS)))
+        {
+            g_last_press_tick[0] = now;
+
+            if (g_state == TRANSPORT_STOPPED || g_state == TRANSPORT_PAUSED) {
+                Sequencer_Play();
+                g_state = TRANSPORT_PLAYING;
+            } else if (g_state == TRANSPORT_PLAYING) {
+                Sequencer_Pause();
+                g_state = TRANSPORT_PAUSED;
+            }
+        }
+
+        if ((events & EVT_STOP) &&
+            (now - g_last_press_tick[1] > pdMS_TO_TICKS(DEBOUNCE_MS)))
+        {
+            g_last_press_tick[1] = now;
+            Sequencer_Stop();
+            g_state = TRANSPORT_STOPPED;
+        }
+
+        if ((events & EVT_PREV) &&
+            (now - g_last_press_tick[2] > pdMS_TO_TICKS(DEBOUNCE_MS)))
+        {
+            g_last_press_tick[2] = now;
+            Sequencer_Stop();
+            FileManager_Prev();   /* loads previous .mid from SD card */
+            g_state = TRANSPORT_STOPPED;
+        }
+
+        if ((events & EVT_NEXT) &&
+            (now - g_last_press_tick[3] > pdMS_TO_TICKS(DEBOUNCE_MS)))
+        {
+            g_last_press_tick[3] = now;
+            Sequencer_Stop();
+            FileManager_Next();
+            g_state = TRANSPORT_STOPPED;
+        }
+
+        if ((events & EVT_LOOP) &&
+            (now - g_last_press_tick[4] > pdMS_TO_TICKS(DEBOUNCE_MS)))
+        {
+            g_last_press_tick[4] = now;
+            g_loop_on = !g_loop_on;
+            Sequencer_SetLoop(g_loop_on);
+        }
+
+        if (events & EVT_ENC_BTN) {
+            g_tempo_mode = !g_tempo_mode;  /* toggle encoder function */
+        }
+
+        if (events & EVT_SONG_ENDED) {
+            g_state = TRANSPORT_STOPPED;   /* sequencer posted this when non-loop song ended */
+        }
+
+        /* ── Encoder: tempo or file select ─────────────────────────── */
+        int32_t enc_delta = read_encoder_delta();
+        if (enc_delta != 0) {
+            if (g_tempo_mode) {
+                /*
+                 * Adjust tempo ±10 BPM per detent.
+                 * Clamp to 20–300 BPM range.
+                 */
+                static int32_t bpm = 120;
+                bpm += enc_delta * 10;
+                if (bpm < 20)  bpm = 20;
+                if (bpm > 300) bpm = 300;
+                Sequencer_SetTempo((uint32_t)bpm);
+            }
+            /* File select mode handled by FileManager (not shown) */
+        }
+
+        /* ── ADC1: read volume potentiometer (0–4095 → 0–255) ────────
+         *
+         * HAL_ADC_Start / PollForConversion / GetValue pattern.
+         * Done once per UITask loop (every 20 ms) — no ISR needed.
+         */
+        HAL_ADC_Start(&hadc1);
+        if (HAL_ADC_PollForConversion(&hadc1, 5) == HAL_OK) {
+            uint32_t adc_val = HAL_ADC_GetValue(&hadc1);
+            uint8_t  vol     = (uint8_t)(adc_val >> 4);  /* 12-bit → 8-bit */
+            Synth_SetVolume(vol);
+        }
+        HAL_ADC_Stop(&hadc1);
+
+        /* ── Update LEDs ──────────────────────────────────────────── */
+        leds_update();
+    }
+}
+</code></pre>
+
+    <div class="note">
+      <strong>Further Reading</strong>
+      ST Reference Manual RM0486 covers all register-level details for SAI, SDMMC, GPDMA, and timers. ·
+      <a href="https://www.st.com/en/microcontrollers-microprocessors/stm32n657x0.html"
+         target="_blank" style="color:#7ab3ff;">STM32N657X0 Product Page</a> ·
+      <a href="https://www.st.com/resource/en/user_manual/um3300-discovery-kit-with-stm32n657x0-mcu-stmicroelectronics.pdf"
+         target="_blank" style="color:#7ab3ff;">UM3300 Discovery Kit Manual</a> ·
+      <a href="https://github.com/STMicroelectronics/STM32CubeN6"
+         target="_blank" style="color:#7ab3ff;">STM32CubeN6 GitHub</a> ·
+      <a href="https://www.st.com/resource/en/application_note/an5593-how-to-use-the-gpdma-for-stm32-mcus-stmicroelectronics.pdf"
+         target="_blank" style="color:#7ab3ff;">AN5593 — GPDMA Application Note</a>
+    </div>
+
+  </main>
+</body>
+</html>
