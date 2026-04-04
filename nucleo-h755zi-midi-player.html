@@ -132,6 +132,8 @@
           <li><a href="#hardware-inventory">Hardware Inventory</a></li>
           <li><a href="#pmod-wiring">I2S2 Pmod Wiring</a></li>
           <li><a href="#uart-protocol">UART Transfer Protocol</a></li>
+          <li><a href="#host-macos">Host Setup: macOS</a></li>
+          <li><a href="#host-windows">Host Setup: Windows 11</a></li>
           <li><a href="#state-machine">State Machine</a></li>
           <li><a href="#cubemx">CubeMX Configuration</a></li>
           <li><a href="#gpio">GPIO Pin Assignments</a></li>
@@ -498,6 +500,169 @@ with serial.Serial(PORT, BAUD, timeout=5) as ser:
       virtually all standard MIDI files. If your file exceeds this limit, reduce
       its resolution in a DAW before sending.
     </div>
+
+    <h3 id="host-macos">Host Setup: macOS</h3>
+
+    <p>
+      On macOS the ST-Link USB bridge is detected automatically as a standard
+      USB CDC (Communications Device Class) device — no driver installation is
+      required on macOS 10.15 Catalina or later. Plug in the NUCLEO's USB cable
+      and the VCP appears within a few seconds.
+    </p>
+
+    <h4>Step 1 — Identify the Port</h4>
+    <p>
+      Open Terminal and list serial devices. The NUCLEO VCP always appears as
+      <code>/dev/tty.usbmodem&lt;XXXX&gt;</code> (blocking reads) or
+      <code>/dev/cu.usbmodem&lt;XXXX&gt;</code> (non-blocking). Use the
+      <code>cu.*</code> form with Python's <code>pyserial</code> — it avoids
+      a known macOS hang on open with the <code>tty.*</code> form at high baud
+      rates.
+    </p>
+
+<pre><code class="language-bash"># List all USB serial devices — look for "usbmodem" in the name
+ls /dev/cu.usbmodem*
+
+# Example output:
+#   /dev/cu.usbmodem14203
+
+# If multiple entries appear, unplug the board, run ls again,
+# then replug and run ls again — the new entry is your NUCLEO.
+</code></pre>
+
+    <h4>Step 2 — Install pyserial</h4>
+    <p>
+      <code>pyserial</code> is the only dependency of <code>send_midi.py</code>.
+      Install it into your active Python environment:
+    </p>
+
+<pre><code class="language-bash"># Using pip (system or venv)
+pip3 install pyserial
+
+# Using Homebrew Python explicitly
+/opt/homebrew/bin/pip3 install pyserial
+
+# Verify
+python3 -c "import serial; print(serial.__version__)"
+</code></pre>
+
+    <h4>Step 3 — Send the MIDI File</h4>
+    <p>
+      Boot the NUCLEO (red LED on), then run the script. The board must be in
+      the IDLE state (red LED) before sending — sending while it is in PLAYING
+      state is safe but the file will only load after the song finishes or the
+      board is reset.
+    </p>
+
+<pre><code class="language-bash">python3 send_midi.py /dev/cu.usbmodem14203 mysong.mid
+
+# Expected output:
+#   Sent 34712 bytes. Waiting for response...
+#   ACK — MIDI file loaded. Press the blue button to play.
+</code></pre>
+
+    <p>
+      On ACK the yellow LED turns on, confirming the file was received and
+      parsed. If you see NAK or a timeout, work through the troubleshooting
+      steps below.
+    </p>
+
+    <h4>Troubleshooting on macOS</h4>
+
+    <table class="ref">
+      <tr><th>Symptom</th><th>Likely Cause</th><th>Fix</th></tr>
+      <tr><td><code>ls /dev/cu.usbmodem*</code> returns nothing</td><td>Board not detected or ST-Link firmware too old</td><td>Try a different USB cable (data, not charge-only); update ST-Link firmware via STM32CubeProgrammer → ST-Link Upgrade</td></tr>
+      <tr><td><code>serial.SerialException: [Errno 16] Resource busy</code></td><td>Another process has the port open (CubeIDE monitor, screen, etc.)</td><td>Close STM32CubeIDE's serial monitor or run <code>lsof | grep usbmodem</code> to find and kill the process</td></tr>
+      <tr><td>Script hangs after "Sent N bytes"</td><td>MCU not responding — stuck in a task or hardfault</td><td>Reset the board (black button); confirm the red LED is on before sending</td></tr>
+      <tr><td>NAK received</td><td>Parse error or file too large</td><td>Confirm the file is a valid SMF: <code>file mysong.mid</code> should print "Standard MIDI data"; check file size is under 512 KB</td></tr>
+      <tr><td>Garbled data / ACK never arrives at 921600</td><td>USB hub latency or macOS CDC driver throttling</td><td>Connect directly to a Mac USB port (not a hub); try dropping baud to 460800 in both <code>send_midi.py</code> and the MCU's <code>MX_USART3_UART_Init()</code></td></tr>
+    </table>
+
+    <h3 id="host-windows">Host Setup: Windows 11</h3>
+
+    <p>
+      On Windows 11 the ST-Link VCP driver ships with Windows Update and
+      installs automatically the first time the board is plugged in on most
+      systems. If it does not, the STM32CubeProgrammer installer bundles the
+      driver and will register it.
+    </p>
+
+    <h4>Step 1 — Find the COM Port</h4>
+    <p>
+      Plug in the NUCLEO, then open <strong>Device Manager</strong>
+      (<kbd>Win + X</kbd> → Device Manager). Expand
+      <em>Ports (COM &amp; LPT)</em>. You should see an entry named
+      <strong>STMicroelectronics STLink Virtual COM Port (COMx)</strong> —
+      note the COM number (e.g. <code>COM5</code>).
+    </p>
+
+    <div class="note">
+      <strong>Driver Not Appearing?</strong>
+      If the device shows under <em>Other devices</em> with a yellow warning
+      triangle, right-click → Update driver → Search automatically. If that
+      fails, install STM32CubeProgrammer from the ST website; its installer
+      registers the VCP driver system-wide. After installation, unplug and
+      replug the board.
+    </div>
+
+    <h4>Step 2 — Install Python 3 and pyserial</h4>
+
+<pre><code class="language-powershell"># Install Python 3 from the Microsoft Store, or download from python.org.
+# Then install pyserial:
+pip install pyserial
+
+# Verify
+python -c "import serial; print(serial.__version__)"
+</code></pre>
+
+    <div class="note">
+      <strong>Python Not Found?</strong>
+      If <code>pip</code> is not on your PATH after installing Python, launch
+      the command as <code>python -m pip install pyserial</code>. Run the
+      commands in <strong>Windows Terminal</strong> or <strong>PowerShell</strong>
+      rather than the legacy <code>cmd.exe</code> — both handle UTF-8 output
+      and longer path names correctly.
+    </div>
+
+    <h4>Step 3 — Send the MIDI File</h4>
+    <p>
+      Open Windows Terminal (PowerShell), navigate to the folder containing
+      <code>send_midi.py</code> and your <code>.mid</code> file, then run:
+    </p>
+
+<pre><code class="language-powershell">python send_midi.py COM5 mysong.mid
+
+# Expected output:
+#   Sent 34712 bytes. Waiting for response...
+#   ACK — MIDI file loaded. Press the blue button to play.
+</code></pre>
+
+    <p>
+      Replace <code>COM5</code> with the actual port number from Device Manager.
+      On ACK the yellow LED turns on. The script works identically to the macOS
+      version — only the port name format differs.
+    </p>
+
+    <h4>Step 4 (Optional) — Pin the COM Port Number</h4>
+    <p>
+      Windows assigns COM port numbers dynamically and the number can change
+      if you plug into a different USB port. To make it permanent: Device
+      Manager → right-click the STLink VCP entry → Properties → Port Settings
+      tab → Advanced → change <em>COM Port Number</em> to a fixed value (e.g.
+      COM5) and confirm it is not in use.
+    </p>
+
+    <h4>Troubleshooting on Windows 11</h4>
+
+    <table class="ref">
+      <tr><th>Symptom</th><th>Likely Cause</th><th>Fix</th></tr>
+      <tr><td>No COM port in Device Manager</td><td>VCP driver not installed</td><td>Install STM32CubeProgrammer; replug board after install</td></tr>
+      <tr><td><code>serial.SerialException: could not open port COMx: PermissionError</code></td><td>Port already open in another app (STM32CubeIDE, PuTTY, Tera Term)</td><td>Close the other application; check Task Manager for lingering <code>java.exe</code> (CubeIDE) processes</td></tr>
+      <tr><td>Script exits immediately with no output</td><td>Wrong COM number or Python not found</td><td>Confirm port in Device Manager; run <code>python --version</code> to check Python is on PATH</td></tr>
+      <tr><td>NAK received</td><td>Parse error or file too large</td><td>Confirm the file is a valid SMF — open it in a MIDI editor (e.g. LMMS) to verify; check size is under 512 KB</td></tr>
+      <tr><td>Transfer very slow or times out at 921600</td><td>USB 3.x hub compatibility issue with ST-Link VCP at high baud</td><td>Plug directly into a USB 2.0 port on the PC; or lower baud to 460800 in <code>send_midi.py</code> and in <code>MX_USART3_UART_Init()</code></td></tr>
+      <tr><td>Characters corrupted in Windows Terminal</td><td>Code page mismatch</td><td>Run <code>chcp 65001</code> before running the script to set UTF-8 code page</td></tr>
+    </table>
 
 
     <!-- ═══════════════════════════════════════════════════════════
