@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NUCLEO-H755ZI MIDI Player — DAW Features</title>
+
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { display: flex; min-height: 100vh; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0f0f17; color: #c8c8d8; }
+    nav.sidebar { width: 230px; min-height: 100vh; background: #16161f; border-right: 1px solid #2a2a3d; padding: 0; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar .logo { padding: 24px 20px 16px; border-bottom: 1px solid #2a2a3d; }
+    nav.sidebar .logo h1 { font-size: 1rem; font-weight: 700; color: #e0e0f0; letter-spacing: .04em; text-transform: uppercase; }
+    nav.sidebar .logo span { font-size: .75rem; color: #5a5a7a; display: block; margin-top: 4px; }
+    nav.sidebar .section-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: #4a4a6a; padding: 20px 20px 6px; }
+    nav.sidebar ul { list-style: none; padding: 0 8px; }
+    nav.sidebar ul li > a, nav.sidebar ul li.placeholder { display: block; padding: 9px 12px; border-radius: 6px; font-size: .875rem; text-decoration: none; color: #8888aa; transition: background .15s, color .15s; }
+    nav.sidebar ul li > a:hover { background: #1e1e2e; color: #c0c0e0; }
+    nav.sidebar ul li.active > a { background: #1e2a4a; color: #7ab3ff; }
+    nav.sidebar ul li.placeholder { color: #3a3a5a; cursor: default; font-style: italic; }
+    nav.sidebar ul li.placeholder::before { content: '○  '; font-size: .7rem; }
+    nav.sidebar ul:not(.submenu) > li > a::before { content: '●  '; font-size: .7rem; color: #5577aa; }
+    nav.sidebar ul.submenu { display: none; list-style: none; padding: 2px 0 8px 14px; margin: 0; }
+    nav.sidebar ul li.active > ul.submenu { display: block; }
+    nav.sidebar ul.submenu > li > a { display: block; padding: 5px 12px; border-radius: 4px; font-size: .78rem; text-decoration: none; color: #6677aa; transition: background .15s, color .15s; }
+    nav.sidebar ul.submenu > li > a::before { content: '—  '; font-size: .68rem; color: #3a4a6a; }
+    nav.sidebar ul.submenu > li > a:hover { background: #1a1a2a; color: #a0b8e8; }
+
+    main { flex: 1; padding: 60px 80px; max-width: 980px; }
+    .breadcrumb { font-size: .78rem; color: #4a4a6a; margin-bottom: 20px; }
+    .breadcrumb a { color: #5577aa; text-decoration: none; }
+    .breadcrumb a:hover { color: #7ab3ff; }
+    h1 { font-size: 1.9rem; font-weight: 700; color: #e0e0f4; margin-bottom: 10px; }
+    .subtitle { font-size: .95rem; color: #9898b8; margin-bottom: 40px; line-height: 1.5; }
+    h2 { font-size: 1.2rem; font-weight: 600; color: #b0c4e8; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #2a2a3d; }
+    h3 { font-size: .95rem; font-weight: 600; color: #a8b8d4; margin: 28px 0 10px; }
+    h4 { font-size: .85rem; font-weight: 600; color: #8899bb; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+    p { font-size: .9rem; line-height: 1.75; color: #c0c0d8; margin-bottom: 14px; }
+    .note { background: #141a28; border-left: 3px solid #3355aa; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #b0bcd4; line-height: 1.65; }
+    .note strong { color: #7ab3ff; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .warn { background: #1e160e; border-left: 3px solid #aa6633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #c8a870; line-height: 1.65; }
+    .warn strong { color: #e8a050; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .good { background: #0e1e14; border-left: 3px solid #336633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #90c890; line-height: 1.65; }
+    .good strong { color: #70e870; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    pre { margin: 20px 0 28px; border-radius: 8px; border: 1px solid #22223a; overflow-x: auto; }
+    pre code.hljs { font-family: 'JetBrains Mono','Fira Code','Cascadia Code',monospace; font-size: .82rem; line-height: 1.65; padding: 22px 24px; border-radius: 8px; background: #13131e !important; }
+    code:not(.hljs) { background: #1a1a2e; color: #a0b8e8; font-family: 'JetBrains Mono','Fira Code',monospace; font-size: .82rem; padding: 2px 6px; border-radius: 4px; }
+    table.ref { border-collapse: collapse; width: 100%; font-size: .82rem; margin: 16px 0 24px; }
+    table.ref th { background: #1a1a2e; color: #6677aa; font-weight: 600; padding: 8px 14px; border: 1px solid #2a2a3d; text-align: left; }
+    table.ref td { padding: 7px 14px; border: 1px solid #22223a; color: #b0b8cc; vertical-align: top; }
+    table.ref tr:nth-child(even) td { background: #141420; }
+    table.ref td code { font-size: .78rem; }
+    table.ref td.na { color: #3a3a5a; font-style: italic; }
+
+    /* State machine diagram */
+    .state-diagram { display: flex; flex-direction: column; gap: 0; margin: 24px 0 32px; }
+    .state-row { display: flex; align-items: stretch; gap: 0; }
+    .state-box { background: #16161f; border: 1px solid #2a2a3d; border-radius: 8px; padding: 16px 20px; min-width: 180px; }
+    .state-box .state-name { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+    .state-box .state-leds { font-size: .78rem; color: #6677aa; margin-bottom: 6px; }
+    .state-box .state-desc { font-size: .75rem; color: #5a5a7a; line-height: 1.55; }
+    .state-arrow { display: flex; align-items: center; padding: 0 12px; font-size: .75rem; color: #3a4a6a; }
+    .led-red   { color: #ff5555; font-weight: 700; }
+    .led-yellow{ color: #f1c40f; font-weight: 700; }
+    .led-green { color: #55ff88; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Sidebar Navigation ──────────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>DAW Features</h1>
+      <span>C Implementation Reference</span>
+    </div>
+
+    <div class="section-label">MIDI</div>
+    <ul>
+      <li>
+        <a href="midi-sequencer.html">MIDI Sequencer</a>
+        <ul class="submenu">
+          <li><a href="midi-sequencer.html#what-is">What Is a Sequencer?</a></li>
+          <li><a href="midi-sequencer.html#data-structures">Data Structures</a></li>
+          <li><a href="midi-sequencer.html#vlq-encoding">VLQ Encoding</a></li>
+          <li><a href="midi-sequencer.html#song-data">Song Data</a></li>
+          <li><a href="midi-sequencer.html#playback-engine">Playback Engine</a></li>
+          <li><a href="midi-sequencer.html#putting-together">Putting It Together</a></li>
+          <li><a href="midi-sequencer.html#logic-pro-model">Logic Pro: CoreAudio</a></li>
+          <li><a href="midi-sequencer.html#ableton-model">Ableton Live</a></li>
+          <li><a href="midi-sequencer.html#linux-model">Linux: ALSA &amp; JACK</a></li>
+          <li><a href="midi-sequencer.html#rtos-model">RTOS Linux</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32-midi-player.html">STM32: N657X0 Custom PCB</a>
+        <ul class="submenu">
+          <li><a href="stm32-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32-midi-player.html#design-decisions">Design Decisions</a></li>
+          <li><a href="stm32-midi-player.html#hardware">Hardware Design</a></li>
+          <li><a href="stm32-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32-midi-player.html#code-parser">MIDI File Parser</a></li>
+          <li><a href="stm32-midi-player.html#code-sequencer">Sequencer Engine</a></li>
+          <li><a href="stm32-midi-player.html#code-synth">Synthesizer</a></li>
+          <li><a href="stm32-midi-player.html#code-audio">SAI Audio Output</a></li>
+          <li><a href="stm32-midi-player.html#code-transport">Transport Controls</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32n6570-dk-midi-player.html">STM32: N6570-DK Board</a>
+        <ul class="submenu">
+          <li><a href="stm32n6570-dk-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#external-hw">External Hardware</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-codec">CS42L51 Codec Init</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-lcd">LCD Transport UI</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-audio">Audio Output</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-shared">Shared Code</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-main">Integration &amp; Main</a></li>
+        </ul>
+      </li>
+      <li class="active">
+        <a href="nucleo-h755zi-midi-player.html">STM32: NUCLEO-H755ZI</a>
+        <ul class="submenu">
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#design-decisions">Design Decisions</a></li>
+          <li><a href="#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="#pmod-wiring">I2S2 Pmod Wiring</a></li>
+          <li><a href="#uart-protocol">UART Transfer Protocol</a></li>
+          <li><a href="#state-machine">State Machine</a></li>
+          <li><a href="#cubemx">CubeMX Configuration</a></li>
+          <li><a href="#gpio">GPIO Pin Assignments</a></li>
+          <li><a href="#code-uart-rx">UART File Receiver</a></li>
+          <li><a href="#code-parser">MIDI Parser</a></li>
+          <li><a href="#code-audio">SAI Audio Output</a></li>
+          <li><a href="#code-statemachine">State Machine Code</a></li>
+          <li><a href="#code-main">Integration &amp; Main</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">MIDI File Parser</li>
+      <li class="placeholder">MIDI Clock Sync</li>
+    </ul>
+
+    <div class="section-label">Audio Engine</div>
+    <ul>
+      <li class="placeholder">Audio Buffer Management</li>
+      <li class="placeholder">Sample Rate Conversion</li>
+      <li class="placeholder">Plugin Host (VST/AU)</li>
+    </ul>
+
+    <div class="section-label">Mixer</div>
+    <ul>
+      <li class="placeholder">Channel Strip</li>
+      <li class="placeholder">Signal Routing</li>
+      <li class="placeholder">Automation Lanes</li>
+    </ul>
+
+    <div class="section-label">Transport</div>
+    <ul>
+      <li class="placeholder">Playhead &amp; Tempo Map</li>
+      <li class="placeholder">Loop Points</li>
+    </ul>
+  </nav>
+
+  <!-- ── Main Content ────────────────────────────────────────────── -->
+  <main>
+    <div class="breadcrumb">
+      <a href="index.html">DAW Features</a> &rsaquo; MIDI &rsaquo; STM32 MIDI Player &rsaquo; NUCLEO-H755ZI
+    </div>
+
+    <h1>NUCLEO-H755ZI MIDI File Player</h1>
+    <p class="subtitle">
+      A complete MIDI file player on the STM32H755ZI NUCLEO-144 board. A
+      <code>.mid</code> file is streamed to the MCU over USART3 (USB virtual
+      COM port), parsed into a <code>MidiSong</code> struct, and played back
+      through a Digilent I2S2 Pmod module via SAI1. A three-LED state machine
+      guides the user from boot through loading to playback. No SD card, no
+      codec I2C — just a serial cable and a Pmod breakout.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 1 — Overview
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="overview">1. Overview</h2>
+
+    <p>
+      The NUCLEO-H755ZI (not the -Q variant) carries the dual-core
+      STM32H755ZI — a Cortex-M7 running at 480 MHz and a Cortex-M4 at
+      240 MHz sharing the same die. For this design all application code
+      runs on CM7; CM4 is held in a low-power sleep state via the standard
+      CubeMX dual-core boot sequence.
+    </p>
+
+    <p>
+      The distinguishing aspect of this design compared to the N6570-DK and
+      N657X0 studies is the input path: instead of reading a MIDI file from
+      an SD card, the host PC streams the raw <code>.mid</code> file bytes
+      over the NUCLEO's built-in USART3-to-USB bridge. This means the only
+      cables required are the USB programming cable (already present) and
+      four wires to the Digilent I2S2 Pmod for audio output.
+    </p>
+
+    <table class="ref">
+      <tr><th>Resource</th><th>Assignment</th><th>Used For</th></tr>
+      <tr><td>USART3 (VCP)</td><td>PD8 TX / PD9 RX, routed to ST-Link USB</td><td>MIDI file transfer from PC</td></tr>
+      <tr><td>SAI1 Block A</td><td>PE4 FS, PE5 SCK, PE6 SD, PG7 MCLK</td><td>I2S audio to Digilent I2S2 Pmod</td></tr>
+      <tr><td>TIM6</td><td>1 µs tick, ARR updated per tempo</td><td>MIDI sequencer tempo clock</td></tr>
+      <tr><td>DMA1 Stream 1</td><td>USART3 RX, normal mode</td><td>MIDI file DMA receive</td></tr>
+      <tr><td>DMA1 Stream 0</td><td>SAI1 Block A TX, circular mode</td><td>Audio double-buffer output</td></tr>
+      <tr><td>LD1 (green)</td><td>PB0, active HIGH</td><td>Song playing</td></tr>
+      <tr><td>LD2 (yellow)</td><td>PE1, active HIGH</td><td>Song loaded, ready to play</td></tr>
+      <tr><td>LD3 (red)</td><td>PB14, active HIGH</td><td>Waiting for MIDI file / boot</td></tr>
+      <tr><td>B1 (blue user button)</td><td>PC13, active LOW</td><td>Start / restart playback</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>Board Variant Disambiguation</strong>
+      This page targets the <strong>NUCLEO-H755ZI</strong> (order code
+      NUCLEO-H755ZI, MB1363 PCB). The <strong>NUCLEO-H755ZI-Q</strong> uses
+      the same MCU but a different PCB revision with SMPS power regulation.
+      LED and button GPIO assignments are identical across both variants; the
+      only practical difference for this design is the power supply topology,
+      which does not affect firmware.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 2 — Design Decisions
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="design-decisions">2. Design Decisions</h2>
+
+    <h3>USART3 over UART4/UART5 for File Transfer</h3>
+    <p>
+      The NUCLEO-H755ZI's ST-Link subsystem hard-routes USART3 (PD8/PD9) to
+      the ST-Link's USB-to-UART bridge. This means USART3 appears as a virtual
+      COM port on any host PC with no additional drivers on modern operating
+      systems. Using any other UART peripheral would require an external USB-UART
+      adapter and additional wiring.
+    </p>
+    <p>
+      USART3 is used in pure UART (asynchronous) mode — no hardware flow control
+      (CTS/RTS) or synchronous clock. The baud rate is set to
+      <strong>921,600 baud</strong>, which transfers a 50 KB MIDI file in
+      approximately 0.55 seconds — fast enough for interactive use while
+      remaining well within the reliable range of the ST-Link VCP bridge.
+    </p>
+
+    <div class="note">
+      <strong>Why Not UART Hardware Flow Control?</strong>
+      The ST-Link USB-to-UART bridge on the NUCLEO does not expose RTS/CTS
+      lines to the host side of the USB connection, so hardware flow control
+      provides no benefit here. The transfer protocol uses a size-prefixed
+      framing scheme so the MCU knows exactly how many bytes to expect, and
+      USART3 idle-line detection flags the end of each burst for reliability.
+    </div>
+
+    <h3>SAI1 over SPI/I2S for Audio Output</h3>
+    <p>
+      The STM32H755 provides both SPI-in-I2S-mode peripherals and dedicated SAI
+      (Serial Audio Interface) peripherals. SAI is the correct choice for this
+      design for three reasons:
+    </p>
+    <ul style="margin: 8px 0 18px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.1;">
+      <li><strong>DMA circular double-buffering</strong> — SAI1 has a dedicated
+        FIFO and DMA request line that works seamlessly with DMA1/DMA2 in
+        circular mode, which is required for glitch-free audio.</li>
+      <li><strong>MCLK output</strong> — The Digilent I2S2 Pmod's CS4344 DAC
+        requires a master clock (MCLK = 256× fs). SAI1 can generate this
+        directly from PLL3 output via its MCKDIV register; SPI in I2S mode
+        cannot output an independent MCLK on the STM32H7.</li>
+      <li><strong>Audio PLL</strong> — PLL3 on the STM32H755 is designed to
+        produce exact audio frequencies (e.g. 49.152 MHz) from the HSE
+        oscillator, driving SAI1. Sharing this clock with a SAI peripheral
+        keeps the design clean.</li>
+    </ul>
+
+    <h3>Digilent I2S2 Pmod over On-Board Hardware</h3>
+    <p>
+      The NUCLEO-H755ZI has no on-board audio codec or DAC. The Digilent I2S2
+      Pmod (<a href="https://digilent.com/reference/pmod/pmodi2s2/start"
+      target="_blank" style="color:#7ab3ff;">reference manual</a>) pairs a
+      CS5343 stereo ADC with a CS4344 stereo DAC on a single Pmod module and
+      accepts a standard I2S stream with MCLK. It outputs line-level stereo on
+      a 3.5 mm jack — connect a pair of powered speakers or a headphone amp.
+    </p>
+
+    <div class="good">
+      <strong>Bill of Materials (Additional Hardware Only)</strong>
+      Digilent 410-379 I2S2 Pmod module (~$15) + four female-to-male Dupont
+      jumper wires + powered speakers or headphone amplifier. Total additional
+      cost: under $20 for a complete audio-capable MIDI player.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 3 — Hardware Inventory
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="hardware-inventory">3. On-Board Hardware Inventory</h2>
+
+    <h3>User Button and LEDs</h3>
+
+    <table class="ref">
+      <tr><th>Component</th><th>Pin</th><th>Logic</th><th>Role in This Design</th></tr>
+      <tr><td>B1 (blue user button)</td><td>PC13</td><td>Active LOW (pressed = 0); internal pull-up enabled</td><td>Start playback in READY state; restart from beginning in PLAYING state</td></tr>
+      <tr><td>LD1 (green LED)</td><td>PB0</td><td>Active HIGH</td><td>On = song is playing</td></tr>
+      <tr><td>LD2 (yellow/orange LED)</td><td>PE1</td><td>Active HIGH</td><td>On = MIDI file loaded, ready to play</td></tr>
+      <tr><td>LD3 (red LED)</td><td>PB14</td><td>Active HIGH</td><td>On = waiting for MIDI file (boot/idle state)</td></tr>
+    </table>
+
+    <h3>USART3 — Virtual COM Port</h3>
+
+    <table class="ref">
+      <tr><th>Signal</th><th>STM32 Pin</th><th>AF</th><th>Notes</th></tr>
+      <tr><td>USART3_TX</td><td>PD8</td><td>GPIO_AF7_USART3</td><td>MCU transmit → ST-Link → PC (ACK/NACK responses)</td></tr>
+      <tr><td>USART3_RX</td><td>PD9</td><td>GPIO_AF7_USART3</td><td>PC → ST-Link → MCU receive (MIDI file bytes)</td></tr>
+    </table>
+
+    <p>
+      Both pins are internally connected to the ST-Link chip on the NUCLEO board
+      — no external wiring is required. The connection appears on the host PC as
+      a standard USB CDC virtual COM port.
+    </p>
+
+    <h3>SAI1 Block A — I2S Master TX to Pmod</h3>
+
+    <table class="ref">
+      <tr><th>Signal</th><th>STM32 Pin</th><th>AF</th><th>Pmod Pin</th><th>Notes</th></tr>
+      <tr><td>SAI1_MCLK_A</td><td>PG7</td><td>GPIO_AF6_SAI1</td><td>Pin 7 (MCLK)</td><td>Master clock, 12.288 MHz for 48 kHz × 256</td></tr>
+      <tr><td>SAI1_SCK_A</td><td>PE5</td><td>GPIO_AF6_SAI1</td><td>Pin 4 (BCLK)</td><td>Bit clock, 3.072 MHz for 16-bit stereo @ 48 kHz</td></tr>
+      <tr><td>SAI1_FS_A</td><td>PE4</td><td>GPIO_AF6_SAI1</td><td>Pin 1 (LRCK)</td><td>Frame sync / word select, 48 kHz</td></tr>
+      <tr><td>SAI1_SD_A</td><td>PE6</td><td>GPIO_AF6_SAI1</td><td>Pin 2 (TX)</td><td>Serial audio data to CS4344 DAC</td></tr>
+      <tr><td>VCC (3.3V)</td><td>CN8 pin 7 (3V3)</td><td>—</td><td>Pin 6 / Pin 12</td><td>Pmod power supply</td></tr>
+      <tr><td>GND</td><td>CN8 pin 9 (GND)</td><td>—</td><td>Pin 5 / Pin 11</td><td>Common ground</td></tr>
+    </table>
+
+    <div class="warn">
+      <strong>Locate Pins on the Zio / Arduino Headers</strong>
+      PG7, PE5, PE4, and PE6 are exposed on the STM32 Zio connector CN9/CN10.
+      Before wiring, confirm the exact header row/column by cross-referencing the
+      NUCLEO-H755ZI schematic (UM2478) Table 17–18. The silkscreen on the board
+      prints the Zio pin labels (e.g. "D71", "D70"). Use a continuity tester to
+      verify before applying power.
+    </div>
+
+    <h3>TIM6 — MIDI Tempo Tick</h3>
+    <p>
+      TIM6 is the basic timer used to generate a 1 µs-resolution tick for the
+      MIDI sequencer. The prescaler is set to <code>(PCLK1_TIM / 1,000,000) − 1</code>
+      so each counter step is exactly 1 µs; the auto-reload register (ARR) is
+      updated dynamically from the MIDI tempo meta-event. PCLK1 timers on the
+      STM32H755 run at 240 MHz when the APB1 prescaler is 2, giving a TIM clock
+      of 240 MHz.
+    </p>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>TIM6 clock source</td><td>PCLK1 × 2 = 240 MHz</td><td>APB1 prescaler = 2; TIM multiplier applies</td></tr>
+      <tr><td>Prescaler</td><td>239</td><td>(240 MHz / 240) − 1 = 239 → 1 MHz tick</td></tr>
+      <tr><td>ARR (initial)</td><td>500 (500 µs = 120 BPM)</td><td>Updated on every MIDI Set Tempo event</td></tr>
+      <tr><td>NVIC priority</td><td>5</td><td>Must be ≥ configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY (FreeRTOS)</td></tr>
+    </table>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 4 — Digilent I2S2 Pmod Wiring
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="pmod-wiring">4. Digilent I2S2 Pmod Wiring</h2>
+
+    <p>
+      The Digilent I2S2 Pmod provides two connectors: a standard 2×6 Pmod
+      header (J1) and a 3.5 mm audio output jack for the CS4344 DAC. This
+      design uses only the DAC output path (playback only — the CS5343 ADC
+      is left unpowered by not connecting its data line).
+    </p>
+
+    <h3>Pmod J1 Pin Definitions (Relevant Signals)</h3>
+
+    <table class="ref">
+      <tr><th>Pmod J1 Pin</th><th>Signal Name</th><th>Connect To (NUCLEO)</th><th>Description</th></tr>
+      <tr><td>1</td><td>LRCK</td><td>PE4 (SAI1_FS_A)</td><td>Left/Right word clock (= LRCK = WS = FS) at 48 kHz</td></tr>
+      <tr><td>2</td><td>DAC_SDATA</td><td>PE6 (SAI1_SD_A)</td><td>Serial audio data to the CS4344 DAC</td></tr>
+      <tr><td>3</td><td>ADC_SDATA</td><td><em>Not connected</em></td><td>ADC data output from CS5343 — leave floating</td></tr>
+      <tr><td>4</td><td>BCLK</td><td>PE5 (SAI1_SCK_A)</td><td>Bit clock at 3.072 MHz (16 bits × 2 ch × 48 kHz)</td></tr>
+      <tr><td>5</td><td>GND</td><td>Any GND on CN8/CN9</td><td>Ground — must share common ground with NUCLEO</td></tr>
+      <tr><td>6</td><td>VCC</td><td>3V3 on CN8 pin 7</td><td>3.3V supply; Pmod draws &lt; 30 mA</td></tr>
+      <tr><td>7</td><td>MCLK</td><td>PG7 (SAI1_MCLK_A)</td><td>Master clock at 12.288 MHz (256× fs)</td></tr>
+      <tr><td>8–10</td><td>NC</td><td>—</td><td>Not connected</td></tr>
+      <tr><td>11</td><td>GND</td><td>Any GND</td><td>Second GND connection</td></tr>
+      <tr><td>12</td><td>VCC</td><td>3V3</td><td>Second VCC connection (redundant for current rating)</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>I2S Mode on the CS4344</strong>
+      The CS4344 auto-detects the I2S format from LRCK and BCLK — there are no
+      configuration pins or I2C control registers. It accepts left-justified or
+      standard I2S (MSB delayed by one BCLK). SAI1 configured with
+      <em>FS Active Low, First Bit Offset = 1</em> produces the standard I2S
+      format that the CS4344 expects.
+    </div>
+
+    <p>
+      Connect the Pmod's 3.5 mm output jack to a pair of powered computer speakers
+      or to a headphone amplifier (the CS4344 outputs line level, not headphone
+      level). Volume will be very low or inaudible directly into passive headphones.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 5 — UART Transfer Protocol
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="uart-protocol">5. UART File Transfer Protocol</h2>
+
+    <p>
+      Raw MIDI files range from a few hundred bytes (simple four-bar patterns) to
+      several hundred kilobytes (full orchestral scores). The MCU must know the
+      size of the incoming file before DMA can be armed, so a lightweight
+      framing header precedes the raw file data.
+    </p>
+
+    <h3>Frame Layout</h3>
+
+    <table class="ref">
+      <tr><th>Offset</th><th>Size</th><th>Value</th><th>Description</th></tr>
+      <tr><td>0</td><td>4 bytes</td><td><code>0x4D 0x49 0x44 0x49</code> ("MIDI")</td><td>Magic identifier — MCU discards anything before seeing this</td></tr>
+      <tr><td>4</td><td>4 bytes</td><td>Big-endian uint32</td><td>File size in bytes (max 512 KB, enforced by MCU)</td></tr>
+      <tr><td>8</td><td>N bytes</td><td>Raw .mid file</td><td>Exactly <em>size</em> bytes of MIDI file content</td></tr>
+      <tr><td>8 + N</td><td>1 byte</td><td><code>0x0A</code> (LF)</td><td>Terminator — triggers idle-line detection fallback</td></tr>
+    </table>
+
+    <h3>MCU Response</h3>
+
+    <table class="ref">
+      <tr><th>Byte</th><th>Meaning</th></tr>
+      <tr><td><code>0x06</code> (ACK)</td><td>File received, parsed successfully — MidiSong is ready, LED transitions to READY state</td></tr>
+      <tr><td><code>0x15</code> (NAK)</td><td>File too large, parse error, or bad magic — MCU returns to IDLE state with error blink</td></tr>
+    </table>
+
+    <h3>Host-Side Python Script</h3>
+
+    <p>
+      A minimal Python 3 script for sending a file from the PC:
+    </p>
+
+<pre><code class="language-python">#!/usr/bin/env python3
+"""
+send_midi.py — stream a .mid file to the NUCLEO-H755ZI over USB VCP.
+
+Usage:
+    python3 send_midi.py /dev/tty.usbmodemXXX song.mid
+    python3 send_midi.py COM5 song.mid          # Windows
+"""
+
+import sys
+import struct
+import serial
+
+PORT  = sys.argv[1]
+FPATH = sys.argv[2]
+BAUD  = 921600
+
+MAGIC = b'MIDI'
+MAX_FILE_BYTES = 512 * 1024   # 512 KB hard limit
+
+with open(FPATH, 'rb') as f:
+    data = f.read()
+
+if len(data) > MAX_FILE_BYTES:
+    print(f"Error: file too large ({len(data)} bytes > {MAX_FILE_BYTES})")
+    sys.exit(1)
+
+header = MAGIC + struct.pack('>I', len(data))   # big-endian uint32 size
+
+with serial.Serial(PORT, BAUD, timeout=5) as ser:
+    ser.write(header + data + b'\n')
+    ser.flush()
+    print(f"Sent {len(data)} bytes. Waiting for response...")
+    resp = ser.read(1)
+    if resp == b'\x06':
+        print("ACK — MIDI file loaded. Press the blue button to play.")
+    elif resp == b'\x15':
+        print("NAK — MCU rejected the file. Check size / format.")
+    else:
+        print(f"Timeout or unexpected response: {resp!r}")
+</code></pre>
+
+    <div class="note">
+      <strong>Maximum File Size = 512 KB</strong>
+      The STM32H755ZI has 1 MB of flash and 1 MB of RAM split between two banks.
+      The CM7 DTCM is 128 KB, AXISRAM is 512 KB, SRAM1/2/3/4 add another 288 KB.
+      This design allocates a 512 KB static buffer in AXI SRAM for the raw MIDI
+      file bytes. Most MIDI files are well under 100 KB; a 512 KB limit covers
+      virtually all standard MIDI files. If your file exceeds this limit, reduce
+      its resolution in a DAW before sending.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 6 — State Machine
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="state-machine">6. State Machine</h2>
+
+    <p>
+      The system operates as a four-state machine. The three user-visible LEDs
+      (red, yellow, green) encode the current state unambiguously. All state
+      transitions happen in a single <code>app_state_t</code> variable protected
+      by a FreeRTOS mutex; the LED and button tasks read this variable and react.
+    </p>
+
+    <h3>States and Transitions</h3>
+
+    <div class="state-diagram">
+      <div class="state-row">
+        <div class="state-box">
+          <div class="state-name">IDLE (Boot)</div>
+          <div class="state-leds">
+            <span class="led-red">RED on</span> &nbsp;|&nbsp;
+            <span style="color:#444">YEL off</span> &nbsp;|&nbsp;
+            <span style="color:#444">GRN off</span>
+          </div>
+          <div class="state-desc">Waiting for MIDI file to arrive over USART3. Entered on boot or after a NAK error recovery.</div>
+        </div>
+        <div class="state-arrow">─── USART3 receive + parse OK ───&gt;</div>
+        <div class="state-box">
+          <div class="state-name">READY</div>
+          <div class="state-leds">
+            <span style="color:#444">RED off</span> &nbsp;|&nbsp;
+            <span class="led-yellow">YEL on</span> &nbsp;|&nbsp;
+            <span style="color:#444">GRN off</span>
+          </div>
+          <div class="state-desc">MidiSong loaded and ready. Waiting for the blue user button to be pressed.</div>
+        </div>
+      </div>
+      <div class="state-row" style="margin-top: 18px;">
+        <div class="state-box">
+          <div class="state-name">PLAYING</div>
+          <div class="state-leds">
+            <span style="color:#444">RED off</span> &nbsp;|&nbsp;
+            <span style="color:#444">YEL off</span> &nbsp;|&nbsp;
+            <span class="led-green">GRN on</span>
+          </div>
+          <div class="state-desc">Sequencer running. SAI1 DMA streaming audio. Button press restarts from tick 0. Song-end event returns to READY.</div>
+        </div>
+        <div class="state-arrow">&lt;─── button press ─── / ─── song end ───&gt;</div>
+        <div class="state-box">
+          <div class="state-name">ERROR</div>
+          <div class="state-leds">
+            <span class="led-red">RED</span> &nbsp;
+            <span class="led-yellow">YEL</span> &nbsp;
+            <span class="led-green">GRN</span>
+            <br/><span style="font-size:.72rem; color:#888">all flash 300 ms on / 300 ms off</span>
+          </div>
+          <div class="state-desc">Parse failure, DMA underrun, or SAI error. Blinks all LEDs 5× then returns to IDLE.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Transition Table</h3>
+
+    <table class="ref">
+      <tr><th>From</th><th>Event</th><th>To</th><th>Action</th></tr>
+      <tr><td>IDLE</td><td>USART3 transfer complete, parse OK</td><td>READY</td><td>Send ACK byte; RED off; YEL on</td></tr>
+      <tr><td>IDLE</td><td>Parse error / file too large / bad magic</td><td>ERROR→IDLE</td><td>Send NAK; flash all LEDs 5×; RED on</td></tr>
+      <tr><td>READY</td><td>Blue button pressed</td><td>PLAYING</td><td>YEL off; GRN on; start sequencer from tick 0</td></tr>
+      <tr><td>PLAYING</td><td>Blue button pressed (before song end)</td><td>PLAYING</td><td>Sequencer reset to tick 0; GRN remains on</td></tr>
+      <tr><td>PLAYING</td><td>Song end (sequencer signals completion)</td><td>READY</td><td>GRN off; YEL on; sequencer idle</td></tr>
+      <tr><td>PLAYING</td><td>SAI underrun or DMA error</td><td>ERROR→READY</td><td>Flash all LEDs 5×; resume READY state</td></tr>
+      <tr><td>Any</td><td>Hard fault / assert</td><td>ERROR→IDLE</td><td>Flash all LEDs indefinitely; user must reset</td></tr>
+    </table>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 7 — CubeMX Configuration
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="cubemx">7. CubeMX Configuration</h2>
+
+    <p>
+      Use STM32CubeMX 6.13.0 or later with the STM32CubeH7 package. Select device
+      <strong>STM32H755ZITx</strong> (LQFP144). In the Project Manager tab, enable
+      the <em>Cortex-M7</em> core application; the CM4 application need only
+      contain the boot stub that calls <code>HAL_PWREx_ClearPendingEvent()</code>
+      and loops in <code>__WFI()</code>.
+    </p>
+
+    <h3>System Clock — HSE = 8 MHz</h3>
+
+    <p>
+      The NUCLEO-H755ZI's ST-Link provides an 8 MHz HSE clock to the MCU. All PLL
+      calculations are based on this reference.
+    </p>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>HSE frequency</td><td>8 MHz</td><td>Enable HSE in RCC → Clock Source → HSE Crystal/Resonator</td></tr>
+      <tr><td>PLL1 source</td><td>HSE</td><td></td></tr>
+      <tr><td>PLL1 DIVM</td><td>4</td><td>PLL1 input = 8 / 4 = 2 MHz (ref clock)</td></tr>
+      <tr><td>PLL1 DIVN</td><td>240</td><td>VCO = 2 × 240 = 480 MHz</td></tr>
+      <tr><td>PLL1 DIVP</td><td>2</td><td>SYSCLK (CM7) = 480 / 2 = <strong>240 MHz</strong> ... wait, use DIVP=1 for 480 MHz</td></tr>
+      <tr><td>PLL1 DIVP</td><td>1</td><td>SYSCLK (CM7) = 480 / 1 = <strong>480 MHz</strong></td></tr>
+      <tr><td>PLL1 DIVQ</td><td>2</td><td>240 MHz for FDCAN / USB if needed</td></tr>
+      <tr><td>CM4 clock (SYSCLK/2)</td><td>240 MHz</td><td>Derived automatically when D2 prescaler = 2</td></tr>
+      <tr><td>AHB prescaler</td><td>2</td><td>HCLK = 240 MHz</td></tr>
+      <tr><td>APB1 prescaler</td><td>2</td><td>PCLK1 = 120 MHz; TIM1 clock = 240 MHz</td></tr>
+      <tr><td>APB2 prescaler</td><td>2</td><td>PCLK2 = 120 MHz</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>PLL3 for Audio (49.152 MHz → SAI1)</strong>
+      PLL3 is dedicated to the SAI audio clock. With HSE = 8 MHz:<br/>
+      DIVM3 = 1 → input = 8 MHz; DIVN3 = 49 + FRACN ≈ 1245 → VCO ≈ 393.216 MHz;
+      DIVP3 = 8 → PLL3-P = <strong>49.152 MHz</strong>.<br/>
+      SAI1 MCKDIV = 4 → MCLK = 49.152 / 4 = <strong>12.288 MHz = 48 kHz × 256 ✓</strong>.
+      In CubeMX, enable the SAI1 clock mux → select PLL3-P; then set the FRACN
+      field under PLL3 configuration.
+    </div>
+
+    <h3>USART3 Configuration</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Asynchronous</td><td>No sync clock, no flow control</td></tr>
+      <tr><td>Baud rate</td><td>921,600</td><td>ST-Link VCP reliable up to ~1 Mbps</td></tr>
+      <tr><td>Word length</td><td>8 bits</td><td></td></tr>
+      <tr><td>Parity</td><td>None</td><td></td></tr>
+      <tr><td>Stop bits</td><td>1</td><td></td></tr>
+      <tr><td>TX pin</td><td>PD8 (AF7_USART3)</td><td>Pre-routed to ST-Link; do not remap</td></tr>
+      <tr><td>RX pin</td><td>PD9 (AF7_USART3)</td><td></td></tr>
+      <tr><td>DMA RX</td><td>DMA1 Stream 1, Normal, Peripheral→Memory</td><td>Request USART3_RX; NVIC priority 6</td></tr>
+      <tr><td>DMA TX</td><td>DMA1 Stream 3, Normal, Memory→Peripheral</td><td>For sending ACK/NAK response</td></tr>
+      <tr><td>RXNE / Idle interrupt</td><td>USART3_IRQn, priority 6</td><td>Idle-line interrupt triggers on end of burst</td></tr>
+    </table>
+
+    <h3>SAI1 Block A Configuration</h3>
+
+    <table class="ref">
+      <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
+      <tr><td>Mode</td><td>Master TX (Block A)</td><td></td></tr>
+      <tr><td>Protocol</td><td>Free (manual I2S config)</td><td></td></tr>
+      <tr><td>Audio frequency</td><td>48,000 Hz</td><td></td></tr>
+      <tr><td>Data size</td><td>16 bits</td><td>CS4344 accepts 16/18/20/24-bit</td></tr>
+      <tr><td>Frame length</td><td>32 bits</td><td>16-bit L + 16-bit R slots</td></tr>
+      <tr><td>Active frame length (FS)</td><td>16</td><td></td></tr>
+      <tr><td>FS polarity</td><td>FS Active Low</td><td>Standard I2S convention</td></tr>
+      <tr><td>FS definition</td><td>Channel identification</td><td></td></tr>
+      <tr><td>First bit offset</td><td>1</td><td>I2S MSB-delayed format — matches CS4344</td></tr>
+      <tr><td>Slot count</td><td>2</td><td>Left (0) + Right (1)</td></tr>
+      <tr><td>Slot size</td><td>16 bits</td><td></td></tr>
+      <tr><td>Active slots</td><td>0b0011 (slots 0 and 1)</td><td></td></tr>
+      <tr><td>MCLK output</td><td>Enable</td><td>PG7, drives CS4344 MCLK</td></tr>
+      <tr><td>MCKDIV</td><td>4</td><td>49.152 MHz / 4 = 12.288 MHz MCLK</td></tr>
+      <tr><td>DMA</td><td>DMA1 Stream 0, Circular (double-buffer), Memory→Peripheral</td><td>Request SAI1_A; NVIC priority 2</td></tr>
+    </table>
+
+    <h3 id="gpio">GPIO Configuration — Complete Pin Assignment</h3>
+
+    <p>
+      Every GPIO pin used by this design is listed below with its alternate
+      function (AF), speed, CubeMX label, and physical header location on the
+      board. The NUCLEO-H755ZI exposes GPIO through four connectors:
+    </p>
+    <ul style="margin: 8px 0 18px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.0;">
+      <li><strong>CN11 / CN12</strong> — ST Morpho connectors (72 pins each, 2×36 male header footprint). Cover the full GPIO set.</li>
+      <li><strong>CN9 / CN10</strong> — ST Zio connectors (Arduino Uno-compatible + extra rows). Subset of GPIO, convenient for breadboard jumpers.</li>
+    </ul>
+    <p>
+      Connector and pin numbers below are derived from UM2408 (STM32H7 Nucleo-144
+      Boards MB1363 User Manual), Tables 18–21.
+      <strong>Verify against your copy of UM2408 before soldering</strong> — board
+      revisions occasionally renumber pins.
+    </p>
+
+    <div class="warn">
+      <strong>USART3 Solder Bridge Warning</strong>
+      PD8 and PD9 are connected to the ST-Link USB-UART bridge by default via
+      solder bridges <strong>SB16 and SB17 (ON)</strong>. This is exactly what
+      this design needs — do not modify those solder bridges. The VCP will
+      appear on your PC without any hardware changes. PD8/PD9 are
+      <em>not</em> independently accessible on the Morpho connectors while the
+      ST-Link bridge is active.
+    </div>
+
+    <h4>USART3 — File Transfer (VCP)</h4>
+
+    <table class="ref">
+      <tr><th>Pin</th><th>Label</th><th>Mode</th><th>AF</th><th>Speed</th><th>Pull</th><th>Connector</th><th>Notes</th></tr>
+      <tr><td>PD8</td><td>USART3_TX</td><td>Alternate Function Push-Pull</td><td>GPIO_AF7_USART3</td><td>Low</td><td>None</td><td>Internal (ST-Link bridge)</td><td>No jumper wire needed; routed internally to USB VCP via SB16/SB17</td></tr>
+      <tr><td>PD9</td><td>USART3_RX</td><td>Alternate Function Push-Pull</td><td>GPIO_AF7_USART3</td><td>Low</td><td>None</td><td>Internal (ST-Link bridge)</td><td>No jumper wire needed; routed internally to USB VCP via SB16/SB17</td></tr>
+    </table>
+
+    <h4>SAI1 Block A — I2S Audio Output to Pmod</h4>
+
+    <table class="ref">
+      <tr><th>Pin</th><th>Label</th><th>Mode</th><th>AF</th><th>Speed</th><th>Pull</th><th>Morpho</th><th>Zio</th><th>→ Pmod J1</th></tr>
+      <tr><td>PE4</td><td>SAI1_FS_A</td><td>Alt. Function PP</td><td>GPIO_AF6_SAI1</td><td>Very High</td><td>None</td><td>CN11 pin 48</td><td>CN9 pin 16</td><td>Pin 1 (LRCK)</td></tr>
+      <tr><td>PE5</td><td>SAI1_SCK_A</td><td>Alt. Function PP</td><td>GPIO_AF6_SAI1</td><td>Very High</td><td>None</td><td>CN11 pin 50</td><td>CN9 pin 18</td><td>Pin 4 (BCLK)</td></tr>
+      <tr><td>PE6</td><td>SAI1_SD_A</td><td>Alt. Function PP</td><td>GPIO_AF6_SAI1</td><td>Very High</td><td>None</td><td>CN12 pin 61</td><td>—</td><td>Pin 2 (DAC_SDATA)</td></tr>
+      <tr><td>PG7</td><td>SAI1_MCLK_A</td><td>Alt. Function PP</td><td>GPIO_AF6_SAI1</td><td>Very High</td><td>None</td><td>CN12 pin 69</td><td>—</td><td>Pin 7 (MCLK)</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>Speed Setting for Audio Pins</strong>
+      SAI SCK, FS, and MCLK lines toggle at 3–12 MHz. Use
+      <code>GPIO_SPEED_FREQ_VERY_HIGH</code> for all four SAI pins to ensure
+      clean edges with minimal ringing. USART3 lines toggle at &lt; 1 MHz at
+      921,600 baud and can remain at <code>GPIO_SPEED_FREQ_LOW</code> to reduce EMI.
+    </div>
+
+    <div class="note">
+      <strong>PE6 and PG7 Are Only on CN12 (Morpho) — Not on Zio</strong>
+      PE5/PE4 conveniently appear on the Zio connector CN9, making them easy
+      to reach with short jumper wires. PE6 (SAI data) and PG7 (MCLK) are only
+      broken out on the CN12 Morpho connector. If you want all four SAI wires
+      in one place, use the CN12 Morpho header for all of them; CN11/CN12 pins
+      are numbered sequentially down each row so you can find them quickly with
+      a pin-count or multimeter continuity check.
+    </div>
+
+    <h4>User Button and LEDs</h4>
+
+    <table class="ref">
+      <tr><th>Pin</th><th>Label</th><th>Mode</th><th>AF</th><th>Speed</th><th>Pull</th><th>Morpho</th><th>Notes</th></tr>
+      <tr><td>PC13</td><td>BTN_BLUE</td><td>Input + EXTI13</td><td>—</td><td>—</td><td>Pull-up</td><td>CN11 pin 23</td><td>On-board B1 button; active LOW; 50 ms SW debounce</td></tr>
+      <tr><td>PB0</td><td>LED_GREEN</td><td>Output push-pull</td><td>—</td><td>Low</td><td>None</td><td>CN11 pin 35</td><td>On-board LD1 (green); HIGH = on</td></tr>
+      <tr><td>PE1</td><td>LED_YELLOW</td><td>Output push-pull</td><td>—</td><td>Low</td><td>None</td><td>CN11 pin 61</td><td>On-board LD2 (yellow); HIGH = on</td></tr>
+      <tr><td>PB14</td><td>LED_RED</td><td>Output push-pull</td><td>—</td><td>Low</td><td>None</td><td>CN12 pin 28</td><td>On-board LD3 (red); HIGH = on; also ZIO CN8 pin 14 (D65) — remove R75 if conflict</td></tr>
+    </table>
+
+    <h4>Summary: All Pins At a Glance</h4>
+
+    <table class="ref">
+      <tr><th>Pin</th><th>Peripheral</th><th>Signal</th><th>Direction</th><th>Morpho / Zio</th></tr>
+      <tr><td>PD8</td><td>USART3</td><td>TX</td><td>Output → ST-Link → PC</td><td>Internal (no header)</td></tr>
+      <tr><td>PD9</td><td>USART3</td><td>RX</td><td>Input ← ST-Link ← PC</td><td>Internal (no header)</td></tr>
+      <tr><td>PE4</td><td>SAI1_A</td><td>FS / LRCK</td><td>Output → Pmod pin 1</td><td>CN11-48 / CN9-16</td></tr>
+      <tr><td>PE5</td><td>SAI1_A</td><td>SCK / BCLK</td><td>Output → Pmod pin 4</td><td>CN11-50 / CN9-18</td></tr>
+      <tr><td>PE6</td><td>SAI1_A</td><td>SD / DAC data</td><td>Output → Pmod pin 2</td><td>CN12-61</td></tr>
+      <tr><td>PG7</td><td>SAI1_A</td><td>MCLK</td><td>Output → Pmod pin 7</td><td>CN12-69</td></tr>
+      <tr><td>PC13</td><td>EXTI13</td><td>B1 user button</td><td>Input (active LOW)</td><td>CN11-23</td></tr>
+      <tr><td>PB0</td><td>GPIO</td><td>LD1 green LED</td><td>Output (active HIGH)</td><td>CN11-35</td></tr>
+      <tr><td>PE1</td><td>GPIO</td><td>LD2 yellow LED</td><td>Output (active HIGH)</td><td>CN11-61</td></tr>
+      <tr><td>PB14</td><td>GPIO</td><td>LD3 red LED</td><td>Output (active HIGH)</td><td>CN12-28</td></tr>
+    </table>
+
+    <h3>NVIC Priority Table</h3>
+
+    <table class="ref">
+      <tr><th>Interrupt</th><th>Priority</th><th>Rationale</th></tr>
+      <tr><td>DMA1_Stream0_IRQn (SAI1_A audio)</td><td>2</td><td>Highest — half/full transfer callbacks must refill the buffer before the DMA wraps or audio glitches</td></tr>
+      <tr><td>SAI1_IRQn (error)</td><td>3</td><td>SAI FIFO overrun / underrun error handler</td></tr>
+      <tr><td>TIM6_DAC_IRQn (sequencer tick)</td><td>5</td><td>Calls xTaskNotifyFromISR; must be ≥ configLIBRARY_MAX_SYSCALL</td></tr>
+      <tr><td>DMA1_Stream1_IRQn (USART3 RX)</td><td>6</td><td>File receive — not time-critical relative to audio</td></tr>
+      <tr><td>USART3_IRQn (idle line)</td><td>6</td><td>End-of-frame idle detection</td></tr>
+      <tr><td>DMA1_Stream3_IRQn (USART3 TX)</td><td>6</td><td>ACK/NAK response DMA complete</td></tr>
+      <tr><td>EXTI15_10_IRQn (PC13 button)</td><td>8</td><td>Calls xTaskNotifyFromISR; lowest audio-path priority</td></tr>
+      <tr><td>SysTick / PendSV</td><td>15</td><td>FreeRTOS kernel — always lowest</td></tr>
+    </table>
+
+    <h3>FreeRTOS Task Layout</h3>
+
+    <table class="ref">
+      <tr><th>Task</th><th>Stack</th><th>Priority</th><th>Responsibility</th></tr>
+      <tr><td>AudioTask</td><td>1024 words</td><td>osPriorityRealtime (7)</td><td>Waits on DMA half/full callbacks; runs wavetable synthesizer to fill next half-buffer</td></tr>
+      <tr><td>SequencerTask</td><td>1024 words</td><td>osPriorityHigh (6)</td><td>Waits on TIM6 notify; dispatches MIDI events; signals song-end to StateTask</td></tr>
+      <tr><td>FileRxTask</td><td>2048 words</td><td>osPriorityNormal (4)</td><td>Arms USART3 DMA; validates header; invokes MIDI parser; notifies StateTask</td></tr>
+      <tr><td>StateTask</td><td>512 words</td><td>osPriorityLow (2)</td><td>Owns LED GPIO writes; drives state machine; handles button debounce</td></tr>
+    </table>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 8 — UART File Receiver Code
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-uart-rx">8. UART File Receiver</h2>
+
+    <p>
+      The file receiver uses a two-stage DMA approach. A small 8-byte DMA transfer
+      first captures the magic + size header. Once the size is validated, a second
+      DMA transfer of exactly <em>size</em> bytes receives the payload directly into
+      the static MIDI buffer in AXI SRAM.
+    </p>
+
+<pre><code class="language-c">/*
+ * file_rx.c
+ *
+ * Receives a MIDI file from the host PC over USART3 (USB VCP).
+ *
+ * Protocol (see Section 5):
+ *   [4] magic "MIDI" | [4] big-endian uint32 size | [N] raw .mid bytes | [1] LF
+ *
+ * After a successful receive the raw bytes are in g_midi_raw_buf[0..size-1].
+ * Call midi_parse() on that buffer to populate the MidiSong struct.
+ *
+ * Memory layout:
+ *   g_midi_raw_buf  — 512 KB in AXI SRAM (.axisram section)
+ *   g_header_buf    — 8 bytes on stack / static for the framing header
+ */
+
+#include "file_rx.h"
+#include "midi_parser.h"
+#include "state_machine.h"
+#include "stm32h7xx_hal.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+#define MIDI_MAGIC        0x4D494449UL  /* "MIDI" big-endian */
+#define MAX_FILE_BYTES    (512U * 1024U)
+
+/* 512 KB receive buffer in AXI SRAM (accessible by DMA without MPU tricks) */
+__attribute__((section(".axisram")))
+static uint8_t g_midi_raw_buf[MAX_FILE_BYTES];
+
+static uint8_t  g_header_buf[8];   /* magic (4) + size (4) */
+static uint32_t g_file_size;
+
+extern UART_HandleTypeDef huart3;
+extern TaskHandle_t       xFileRxTask;
+
+/* ── ACK / NAK helpers ───────────────────────────────────────────── */
+static void send_ack(void) { uint8_t b = 0x06; HAL_UART_Transmit(&huart3, &b, 1, 50); }
+static void send_nak(void) { uint8_t b = 0x15; HAL_UART_Transmit(&huart3, &b, 1, 50); }
+
+/*
+ * FileRxTask — waits for incoming MIDI files indefinitely.
+ *
+ * The loop structure allows a new file to be sent at any time (overwriting
+ * the previous one). The state machine enforces that playback cannot begin
+ * while a new file is being received.
+ */
+void FileRxTask(void *arg)
+{
+    (void)arg;
+
+    for (;;)
+    {
+        /* ── Phase 1: receive the 8-byte header ──────────────────── */
+        HAL_StatusTypeDef ret;
+        ret = HAL_UART_Receive_DMA(&huart3, g_header_buf, sizeof(g_header_buf));
+        if (ret != HAL_OK) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
+
+        /* Block until DMA complete (notified from HAL_UART_RxCpltCallback) */
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        /* ── Validate magic ──────────────────────────────────────── */
+        uint32_t magic = ((uint32_t)g_header_buf[0] << 24) |
+                         ((uint32_t)g_header_buf[1] << 16) |
+                         ((uint32_t)g_header_buf[2] <<  8) |
+                          (uint32_t)g_header_buf[3];
+        if (magic != MIDI_MAGIC) {
+            /* Flush stale bytes with idle-line wait, then retry */
+            HAL_UART_AbortReceive(&huart3);
+            vTaskDelay(pdMS_TO_TICKS(200));
+            continue;
+        }
+
+        /* ── Validate size ───────────────────────────────────────── */
+        g_file_size = ((uint32_t)g_header_buf[4] << 24) |
+                      ((uint32_t)g_header_buf[5] << 16) |
+                      ((uint32_t)g_header_buf[6] <<  8) |
+                       (uint32_t)g_header_buf[7];
+
+        if (g_file_size == 0 || g_file_size > MAX_FILE_BYTES) {
+            send_nak();
+            sm_enter_error(5);   /* flash LEDs 5 times, return to IDLE */
+            continue;
+        }
+
+        /* ── Phase 2: receive the file payload ───────────────────── */
+        ret = HAL_UART_Receive_DMA(&huart3, g_midi_raw_buf, g_file_size);
+        if (ret != HAL_OK) { send_nak(); sm_enter_error(5); continue; }
+
+        /* Block until DMA complete; timeout = size / baud × 10 for margin */
+        uint32_t timeout_ms = (g_file_size * 10U * 1000U) / 921600U + 2000U;
+        if (!ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(timeout_ms))) {
+            HAL_UART_AbortReceive(&huart3);
+            send_nak();
+            sm_enter_error(5);
+            continue;
+        }
+
+        /* ── Parse the raw bytes into a MidiSong ─────────────────── */
+        if (midi_parse(g_midi_raw_buf, g_file_size) != MIDI_PARSE_OK) {
+            send_nak();
+            sm_enter_error(5);
+            continue;
+        }
+
+        /* ── Success: notify state machine ───────────────────────── */
+        send_ack();
+        sm_transition(STATE_READY);
+    }
+}
+
+/*
+ * HAL callback — called from DMA IRQ when RX transfer is complete.
+ * Unblocks FileRxTask via task notification.
+ */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance != USART3) return;
+
+    BaseType_t higher_priority_woken = pdFALSE;
+    vTaskNotifyGiveFromISR(xFileRxTask, &higher_priority_woken);
+    portYIELD_FROM_ISR(higher_priority_woken);
+}
+</code></pre>
+
+    <div class="note">
+      <strong>AXI SRAM Linker Section</strong>
+      Add the following to your CM7 linker script (<code>STM32H755ZITX_FLASH.ld</code>)
+      to place <code>g_midi_raw_buf</code> in the correct memory region:<br/><br/>
+      <code>.axisram (NOLOAD) : { *(.axisram) } &gt; AXI_SRAM</code><br/><br/>
+      The AXI SRAM origin for the STM32H755 is <code>0x24000000</code>, size 512 KB.
+      DMA1 can access this region directly without MPU configuration on the CM7.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 9 — MIDI Parser
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-parser">9. MIDI File Parser</h2>
+
+    <p>
+      The parser reads the raw byte buffer produced by the UART receiver and
+      populates a static <code>MidiSong</code> struct. It handles the Standard
+      MIDI File (SMF) format: header chunk, track chunks, variable-length quantity
+      (VLQ) delta times, and the most common MIDI messages needed for polyphonic
+      playback.
+    </p>
+
+<pre><code class="language-c">/*
+ * midi_parser.c
+ *
+ * Parses a Standard MIDI File (SMF Type 0 or Type 1) from a byte buffer
+ * into a MidiSong struct for the sequencer engine.
+ *
+ * Supported events:
+ *   Note On  (0x9n) — velocity > 0 = note on; velocity = 0 = note off
+ *   Note Off (0x8n) — note release
+ *   Set Tempo (0xFF 0x51) — microseconds per beat
+ *   End of Track (0xFF 0x2F) — marks the end of each track
+ *
+ * Unsupported events (silently skipped):
+ *   Program Change, Control Change, Pitch Bend, SysEx, Aftertouch, etc.
+ *
+ * Type 1 SMF (multiple tracks): all tracks are merged into a single
+ * flat event list sorted by absolute tick time. This simplifies the
+ * sequencer engine — it only processes one event stream.
+ *
+ * MidiSong capacity limits (adjust to fit available RAM):
+ *   MAX_EVENTS  4096   (each MidiEvent = 8 bytes = 32 KB total)
+ */
+
+#include "midi_parser.h"
+#include <stdint.h>
+#include <string.h>
+
+#define MAX_EVENTS      4096U
+#define MAX_TRACKS      32U
+
+/* ── Types ───────────────────────────────────────────────────────── */
+typedef enum {
+    EV_NOTE_ON  = 0,
+    EV_NOTE_OFF = 1,
+    EV_TEMPO    = 2,
+} EventType;
+
+typedef struct {
+    uint32_t  abs_tick;   /* absolute tick (from SMF track start) */
+    EventType type;
+    uint8_t   channel;
+    uint8_t   note;
+    uint8_t   velocity;
+    uint32_t  tempo_us;   /* µs per beat, valid only for EV_TEMPO */
+} MidiEvent;
+
+typedef struct {
+    MidiEvent events[MAX_EVENTS];
+    uint32_t  event_count;
+    uint16_t  ticks_per_beat;   /* from SMF header */
+    uint32_t  initial_tempo_us; /* first Set Tempo found, or 500000 (120 BPM) */
+} MidiSong;
+
+/* ── Global song storage ─────────────────────────────────────────── */
+static MidiSong g_song;
+
+/* ── Forward declarations ────────────────────────────────────────── */
+static uint32_t read_u32be(const uint8_t *p);
+static uint16_t read_u16be(const uint8_t *p);
+static uint32_t read_vlq(const uint8_t *p, uint32_t *out_len);
+static void     merge_sort_events(MidiEvent *arr, uint32_t n);
+
+/* ── Public API ──────────────────────────────────────────────────── */
+MidiParseResult midi_parse(const uint8_t *buf, uint32_t len)
+{
+    if (!buf || len < 14) return MIDI_PARSE_ERR_TOO_SMALL;
+
+    memset(&g_song, 0, sizeof(g_song));
+    g_song.initial_tempo_us = 500000U;   /* default: 120 BPM */
+
+    /* ── SMF Header Chunk ────────────────────────────────────────── */
+    if (read_u32be(buf) != 0x4D546864UL)     /* "MThd" */
+        return MIDI_PARSE_ERR_BAD_HEADER;
+    if (read_u32be(buf + 4) != 6U)           /* header length always 6 */
+        return MIDI_PARSE_ERR_BAD_HEADER;
+
+    uint16_t format       = read_u16be(buf + 8);
+    uint16_t num_tracks   = read_u16be(buf + 10);
+    uint16_t tpb          = read_u16be(buf + 12);
+
+    if (format > 1 || num_tracks > MAX_TRACKS || (tpb & 0x8000))
+        return MIDI_PARSE_ERR_UNSUPPORTED;  /* no SMPTE timecode */
+
+    g_song.ticks_per_beat = tpb;
+
+    /* ── Parse Each Track ────────────────────────────────────────── */
+    const uint8_t *p = buf + 14;
+    const uint8_t *end = buf + len;
+
+    for (uint16_t t = 0; t < num_tracks; t++)
+    {
+        if (p + 8 > end) break;
+        if (read_u32be(p) != 0x4D54726BUL) return MIDI_PARSE_ERR_BAD_TRACK; /* "MTrk" */
+
+        uint32_t track_len = read_u32be(p + 4);
+        p += 8;
+        const uint8_t *track_end = p + track_len;
+        if (track_end > end) return MIDI_PARSE_ERR_BAD_TRACK;
+
+        uint32_t abs_tick  = 0;
+        uint8_t  running   = 0;   /* running status byte */
+
+        while (p < track_end)
+        {
+            /* Delta time (VLQ) */
+            uint32_t vlq_len = 0;
+            uint32_t delta   = read_vlq(p, &vlq_len);
+            p += vlq_len;
+            abs_tick += delta;
+
+            if (p >= track_end) break;
+
+            /* Status byte or running status */
+            uint8_t status = *p;
+            if (status & 0x80) { running = status; p++; }
+            else               { status = running;      }  /* running status */
+
+            uint8_t type    = (status >> 4) & 0x0F;
+            uint8_t channel = status & 0x0F;
+
+            /* ── Note Off ────────────────────────────────────────── */
+            if (type == 0x8 && p + 2 <= track_end) {
+                if (g_song.event_count < MAX_EVENTS) {
+                    MidiEvent *ev = &g_song.events[g_song.event_count++];
+                    ev->abs_tick  = abs_tick;
+                    ev->type      = EV_NOTE_OFF;
+                    ev->channel   = channel;
+                    ev->note      = p[0];
+                    ev->velocity  = p[1];
+                }
+                p += 2;
+            }
+            /* ── Note On (velocity=0 treated as Note Off) ─────────── */
+            else if (type == 0x9 && p + 2 <= track_end) {
+                if (g_song.event_count < MAX_EVENTS) {
+                    MidiEvent *ev = &g_song.events[g_song.event_count++];
+                    ev->abs_tick  = abs_tick;
+                    ev->type      = (p[1] == 0) ? EV_NOTE_OFF : EV_NOTE_ON;
+                    ev->channel   = channel;
+                    ev->note      = p[0];
+                    ev->velocity  = p[1];
+                }
+                p += 2;
+            }
+            /* ── Two-byte messages (skip data) ───────────────────── */
+            else if ((type == 0xA || type == 0xB || type == 0xE) && p + 2 <= track_end) {
+                p += 2;
+            }
+            /* ── One-byte messages ───────────────────────────────── */
+            else if ((type == 0xC || type == 0xD) && p + 1 <= track_end) {
+                p += 1;
+            }
+            /* ── Meta Events ─────────────────────────────────────── */
+            else if (status == 0xFF && p + 1 <= track_end) {
+                uint8_t meta_type = *p++;
+                uint32_t meta_len_bytes = 0;
+                uint32_t meta_len = read_vlq(p, &meta_len_bytes);
+                p += meta_len_bytes;
+
+                if (meta_type == 0x51 && meta_len == 3 && p + 3 <= track_end) {
+                    /* Set Tempo */
+                    uint32_t us_per_beat = ((uint32_t)p[0] << 16) |
+                                           ((uint32_t)p[1] <<  8) |
+                                            (uint32_t)p[2];
+                    if (g_song.event_count < MAX_EVENTS) {
+                        MidiEvent *ev = &g_song.events[g_song.event_count++];
+                        ev->abs_tick   = abs_tick;
+                        ev->type       = EV_TEMPO;
+                        ev->tempo_us   = us_per_beat;
+                    }
+                    if (abs_tick == 0)
+                        g_song.initial_tempo_us = us_per_beat;
+                }
+                else if (meta_type == 0x2F) {
+                    break;   /* End of Track */
+                }
+                p += meta_len;
+            }
+            /* ── SysEx ───────────────────────────────────────────── */
+            else if (status == 0xF0 || status == 0xF7) {
+                uint32_t sx_len_bytes = 0;
+                uint32_t sx_len = read_vlq(p, &sx_len_bytes);
+                p += sx_len_bytes + sx_len;
+            }
+            else {
+                /* Unknown / malformed — abort track */
+                break;
+            }
+        }
+
+        p = track_end;   /* advance to next track chunk */
+    }
+
+    if (g_song.event_count == 0) return MIDI_PARSE_ERR_EMPTY;
+
+    /* ── Sort by absolute tick (needed for Type 1 SMF merge) ─────── */
+    merge_sort_events(g_song.events, g_song.event_count);
+
+    return MIDI_PARSE_OK;
+}
+
+MidiSong *midi_get_song(void) { return &g_song; }
+
+/* ── Helpers ─────────────────────────────────────────────────────── */
+static uint32_t read_u32be(const uint8_t *p) {
+    return ((uint32_t)p[0]<<24)|((uint32_t)p[1]<<16)|((uint32_t)p[2]<<8)|(uint32_t)p[3];
+}
+static uint16_t read_u16be(const uint8_t *p) {
+    return (uint16_t)(((uint16_t)p[0]<<8)|(uint16_t)p[1]);
+}
+static uint32_t read_vlq(const uint8_t *p, uint32_t *out_len) {
+    uint32_t value = 0; uint32_t i = 0;
+    do { value = (value << 7) | (*p & 0x7F); i++; } while (*p++ & 0x80);
+    *out_len = i;
+    return value;
+}
+
+/* Insertion sort — good enough for MAX_EVENTS=4096 on 480 MHz CM7 */
+static void merge_sort_events(MidiEvent *arr, uint32_t n) {
+    for (uint32_t i = 1; i < n; i++) {
+        MidiEvent key = arr[i];
+        int32_t j = (int32_t)i - 1;
+        while (j >= 0 && arr[j].abs_tick > key.abs_tick) {
+            arr[j + 1] = arr[j]; j--;
+        }
+        arr[j + 1] = key;
+    }
+}
+</code></pre>
+
+    <div class="note">
+      <strong>Type 0 vs Type 1 SMF</strong>
+      Type 0 SMF files contain a single track; the parser processes them
+      directly. Type 1 SMF files contain multiple tracks (typically one per
+      instrument) with independent delta-time streams. After parsing all tracks
+      into the flat <code>g_song.events[]</code> array using absolute tick
+      values, the insertion sort merges them into a single chronological stream
+      that the sequencer can advance with a single pointer. Type 2 SMF
+      (pattern-based) is not supported and returns <code>MIDI_PARSE_ERR_UNSUPPORTED</code>.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 10 — SAI Audio Output
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-audio">10. SAI Audio Output</h2>
+
+    <p>
+      The audio pipeline uses a double-buffered DMA scheme identical in structure
+      to the N657X0 and N6570-DK designs. A circular DMA transfer runs continuously
+      between a ping-pong buffer in SRAM and SAI1's data register. The half-transfer
+      and full-transfer interrupts signal AudioTask to refill whichever half the DMA
+      just finished consuming.
+    </p>
+
+<pre><code class="language-c">/*
+ * audio_output.c
+ *
+ * SAI1 Block A + DMA1 Stream 0 audio output for the NUCLEO-H755ZI.
+ *
+ * Double-buffer layout (ping-pong):
+ *   g_audio_buf[0 .. HALF_FRAMES-1]        — ping half (DMA fills SAI from here first)
+ *   g_audio_buf[HALF_FRAMES .. NFRAMES-1]  — pong half
+ *
+ * Each frame = 2 int16_t samples (L, R interleaved).
+ * NFRAMES = 2 × HALF_FRAMES = 2 × 256 = 512 frames = 1024 int16_t values.
+ *
+ * At 48 kHz, HALF_FRAMES = 256 frames = 5.33 ms latency per half.
+ * AudioTask must refill one half within 5.33 ms — easily met at 480 MHz.
+ */
+
+#include "audio_output.h"
+#include "synth.h"
+#include "stm32h7xx_hal.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+#define HALF_FRAMES   256U
+#define NFRAMES       (2U * HALF_FRAMES)
+
+/* DMA buffer must be in a region accessible by DMA1.
+ * DTCM (0x20000000) is NOT accessible by DMA on H7; use SRAM1 (0x30000000). */
+__attribute__((section(".sram1")))
+static int16_t g_audio_buf[NFRAMES * 2];   /* ×2 for L+R interleaved */
+
+extern SAI_HandleTypeDef  hsai_BlockA1;
+extern TaskHandle_t       xAudioTask;
+
+#define NOTIFY_HALF  0x01U
+#define NOTIFY_FULL  0x02U
+
+/* ── Public: start DMA audio stream ─────────────────────────────── */
+void audio_start(void)
+{
+    memset(g_audio_buf, 0, sizeof(g_audio_buf));
+    HAL_SAI_Transmit_DMA(&hsai_BlockA1,
+                         (uint8_t *)g_audio_buf,
+                         NFRAMES * 2);   /* length in samples (int16_t count) */
+}
+
+/* ── Public: stop DMA audio stream ──────────────────────────────── */
+void audio_stop(void)
+{
+    HAL_SAI_DMAStop(&hsai_BlockA1);
+    memset(g_audio_buf, 0, sizeof(g_audio_buf));
+}
+
+/* ── AudioTask ───────────────────────────────────────────────────── */
+void AudioTask(void *arg)
+{
+    (void)arg;
+    audio_start();
+
+    for (;;)
+    {
+        /* Wait for half-transfer (ping ready) or full-transfer (pong ready) */
+        uint32_t notify = ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        int16_t *fill_ptr;
+        if (notify & NOTIFY_HALF)
+            fill_ptr = &g_audio_buf[0];               /* refill ping half */
+        else
+            fill_ptr = &g_audio_buf[HALF_FRAMES * 2]; /* refill pong half */
+
+        /* Synthesize HALF_FRAMES stereo frames into the idle half-buffer */
+        synth_render(fill_ptr, HALF_FRAMES);
+    }
+}
+
+/* ── DMA callbacks (called from ISR) ────────────────────────────── */
+void HAL_SAI_TxHalfCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    if (hsai->Instance != SAI1_Block_A) return;
+    BaseType_t w = pdFALSE;
+    xTaskNotifyFromISR(xAudioTask, NOTIFY_HALF, eSetBits, &w);
+    portYIELD_FROM_ISR(w);
+}
+
+void HAL_SAI_TxCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    if (hsai->Instance != SAI1_Block_A) return;
+    BaseType_t w = pdFALSE;
+    xTaskNotifyFromISR(xAudioTask, NOTIFY_FULL, eSetBits, &w);
+    portYIELD_FROM_ISR(w);
+}
+
+void HAL_SAI_ErrorCallback(SAI_HandleTypeDef *hsai)
+{
+    if (hsai->Instance != SAI1_Block_A) return;
+    /* Signal the state machine — it will enter ERROR state and blink LEDs */
+    extern void sm_enter_error_from_isr(uint8_t blinks, BaseType_t *woken);
+    BaseType_t w = pdFALSE;
+    sm_enter_error_from_isr(5, &w);
+    portYIELD_FROM_ISR(w);
+}
+</code></pre>
+
+    <div class="warn">
+      <strong>DMA Buffer Must NOT Be in DTCM</strong>
+      On the STM32H755, the CM7's Tightly-Coupled Memory (DTCM, 0x20000000–0x2001FFFF)
+      is not on the AHB bus matrix, so DMA1 and DMA2 cannot access it directly.
+      Place DMA buffers in SRAM1 (0x30000000), SRAM2 (0x30020000), or AXI SRAM
+      (0x24000000). The <code>.sram1</code> linker section handles this placement;
+      add <code>.sram1 (NOLOAD) : { *(.sram1) } &gt; SRAM1</code> to your
+      linker script. AXI SRAM is also valid and is used for the MIDI file buffer.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 11 — State Machine Code
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-statemachine">11. State Machine Code</h2>
+
+    <p>
+      The state machine lives entirely in <code>StateTask</code>. All LED GPIO
+      writes happen here; no other task touches the LED pins. The button ISR and
+      the FileRxTask notify StateTask via a FreeRTOS task notification or queue.
+    </p>
+
+<pre><code class="language-c">/*
+ * state_machine.c
+ *
+ * Four-state LED + button state machine for the NUCLEO-H755ZI MIDI player.
+ *
+ *  STATE_IDLE    — Red ON,    Yellow OFF, Green OFF  (waiting for file)
+ *  STATE_READY   — Red OFF,   Yellow ON,  Green OFF  (file loaded, press to play)
+ *  STATE_PLAYING — Red OFF,   Yellow OFF, Green ON   (song playing)
+ *  STATE_ERROR   — All three LEDs flash 300 ms ON / 300 ms OFF × N, then IDLE
+ *
+ * LED GPIO:
+ *   LD1 green  = PB0   (LED_GREEN_Pin / LED_GREEN_GPIO_Port  = GPIOB)
+ *   LD2 yellow = PE1   (LED_YELLOW_Pin / LED_YELLOW_GPIO_Port = GPIOE)
+ *   LD3 red    = PB14  (LED_RED_Pin   / LED_RED_GPIO_Port   = GPIOB)
+ *
+ * Button:
+ *   B1 blue    = PC13, active LOW, EXTI13 falling-edge
+ */
+
+#include "state_machine.h"
+#include "sequencer.h"
+#include "audio_output.h"
+#include "stm32h7xx_hal.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "semphr.h"
+
+/* ── LED pin aliases ─────────────────────────────────────────────── */
+#define LED_GREEN_PORT   GPIOB
+#define LED_GREEN_PIN    GPIO_PIN_0
+#define LED_YELLOW_PORT  GPIOE
+#define LED_YELLOW_PIN   GPIO_PIN_1
+#define LED_RED_PORT     GPIOB
+#define LED_RED_PIN      GPIO_PIN_14
+
+/* ── Notification bits sent to StateTask ─────────────────────────── */
+#define NOTIFY_BTN_PRESS  0x01U
+#define NOTIFY_FILE_OK    0x02U
+#define NOTIFY_FILE_ERR   0x04U
+#define NOTIFY_SONG_END   0x08U
+#define NOTIFY_SAI_ERR    0x10U
+
+/* ── State ───────────────────────────────────────────────────────── */
+typedef enum { STATE_IDLE, STATE_READY, STATE_PLAYING, STATE_ERROR } AppState;
+static volatile AppState g_state = STATE_IDLE;
+
+TaskHandle_t xStateTask;
+
+/* ── LED helpers ─────────────────────────────────────────────────── */
+static void leds_all_off(void) {
+    HAL_GPIO_WritePin(LED_GREEN_PORT,  LED_GREEN_PIN,  GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_YELLOW_PORT, LED_YELLOW_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_RED_PORT,    LED_RED_PIN,    GPIO_PIN_RESET);
+}
+static void leds_all_on(void) {
+    HAL_GPIO_WritePin(LED_GREEN_PORT,  LED_GREEN_PIN,  GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_YELLOW_PORT, LED_YELLOW_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED_RED_PORT,    LED_RED_PIN,    GPIO_PIN_SET);
+}
+static void apply_leds(AppState s) {
+    leds_all_off();
+    if      (s == STATE_IDLE)    HAL_GPIO_WritePin(LED_RED_PORT,    LED_RED_PIN,    GPIO_PIN_SET);
+    else if (s == STATE_READY)   HAL_GPIO_WritePin(LED_YELLOW_PORT, LED_YELLOW_PIN, GPIO_PIN_SET);
+    else if (s == STATE_PLAYING) HAL_GPIO_WritePin(LED_GREEN_PORT,  LED_GREEN_PIN,  GPIO_PIN_SET);
+    /* STATE_ERROR: managed directly by error flash loop */
+}
+
+/* ── Error flash (blocking within StateTask) ─────────────────────── */
+static void do_error_flash(uint8_t blinks, AppState return_state) {
+    for (uint8_t i = 0; i < blinks; i++) {
+        leds_all_on();
+        vTaskDelay(pdMS_TO_TICKS(300));
+        leds_all_off();
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+    g_state = return_state;
+    apply_leds(return_state);
+}
+
+/* ── Public API called from other tasks / ISRs ───────────────────── */
+void sm_transition(AppState new_state)
+{
+    /* Called from task context (FileRxTask, SequencerTask) */
+    BaseType_t w = pdFALSE;
+    uint32_t bits = 0;
+    if (new_state == STATE_READY)   bits = NOTIFY_FILE_OK;
+    if (new_state == STATE_PLAYING) bits = NOTIFY_BTN_PRESS;  /* re-used for direct start */
+    xTaskNotify(xStateTask, bits, eSetBits);
+}
+
+void sm_notify_song_end(void)
+{
+    xTaskNotify(xStateTask, NOTIFY_SONG_END, eSetBits);
+}
+
+void sm_enter_error(uint8_t blinks)
+{
+    /* Called from task context */
+    xTaskNotify(xStateTask, NOTIFY_FILE_ERR | ((uint32_t)blinks << 8), eSetBits);
+}
+
+void sm_enter_error_from_isr(uint8_t blinks, BaseType_t *woken)
+{
+    xTaskNotifyFromISR(xStateTask, NOTIFY_SAI_ERR | ((uint32_t)blinks << 8), eSetBits, woken);
+}
+
+/* ── Button ISR (EXTI13, falling edge = button pressed) ─────────── */
+static uint32_t g_last_btn_tick = 0;
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if (GPIO_Pin != GPIO_PIN_13) return;
+
+    /* 50 ms software debounce */
+    uint32_t now = HAL_GetTick();
+    if ((now - g_last_btn_tick) < 50U) return;
+    g_last_btn_tick = now;
+
+    BaseType_t w = pdFALSE;
+    xTaskNotifyFromISR(xStateTask, NOTIFY_BTN_PRESS, eSetBits, &w);
+    portYIELD_FROM_ISR(w);
+}
+
+/* ── StateTask ───────────────────────────────────────────────────── */
+void StateTask(void *arg)
+{
+    (void)arg;
+
+    /* Boot: enter IDLE — red LED on */
+    g_state = STATE_IDLE;
+    apply_leds(STATE_IDLE);
+
+    for (;;)
+    {
+        uint32_t bits = 0;
+        /* Wait indefinitely for any notification */
+        xTaskNotifyWait(0, 0xFFFFFFFF, &bits, portMAX_DELAY);
+
+        /* ── FILE_OK: UART receive + parse succeeded ──────────────── */
+        if (bits & NOTIFY_FILE_OK) {
+            if (g_state == STATE_IDLE) {
+                g_state = STATE_READY;
+                apply_leds(STATE_READY);
+            }
+        }
+
+        /* ── BUTTON PRESS ─────────────────────────────────────────── */
+        if (bits & NOTIFY_BTN_PRESS) {
+            if (g_state == STATE_READY) {
+                /* Start playback from beginning */
+                g_state = STATE_PLAYING;
+                apply_leds(STATE_PLAYING);
+                sequencer_start();
+                audio_start();
+            }
+            else if (g_state == STATE_PLAYING) {
+                /* Restart from beginning; green LED stays on */
+                sequencer_restart();
+                /* LED remains green — no change needed */
+            }
+            /* Button ignored in IDLE and ERROR states */
+        }
+
+        /* ── SONG_END: sequencer reached last event ───────────────── */
+        if (bits & NOTIFY_SONG_END) {
+            if (g_state == STATE_PLAYING) {
+                audio_stop();
+                sequencer_stop();
+                g_state = STATE_READY;
+                apply_leds(STATE_READY);
+            }
+        }
+
+        /* ── FILE_ERR or SAI_ERR: enter error flash then IDLE ─────── */
+        if (bits & (NOTIFY_FILE_ERR | NOTIFY_SAI_ERR)) {
+            AppState return_to = (bits & NOTIFY_SAI_ERR) ? STATE_READY : STATE_IDLE;
+            uint8_t blinks = (uint8_t)((bits >> 8) & 0xFF);
+            if (blinks == 0) blinks = 5;
+            audio_stop();
+            sequencer_stop();
+            g_state = STATE_ERROR;
+            do_error_flash(blinks, return_to);
+        }
+    }
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 12 — Integration & Main
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="code-main">12. Integration &amp; Main</h2>
+
+    <p>
+      The CM7 <code>main()</code> performs HAL initialization, starts the four
+      FreeRTOS tasks, and releases the CM4 from reset so it can enter its idle
+      loop. The CM4 firmware (<code>CM4/Core/Src/main.c</code>) does nothing
+      except enter <code>__WFI()</code> after clearing its boot event.
+    </p>
+
+<pre><code class="language-c">/*
+ * main.c (CM7 application)
+ *
+ * Entry point for the NUCLEO-H755ZI MIDI player.
+ * Peripherals initialized by CubeMX-generated MX_* functions (not shown).
+ *
+ * Task handles are declared here; ISR callbacks reference them as externals.
+ */
+
+#include "main.h"
+#include "file_rx.h"
+#include "state_machine.h"
+#include "audio_output.h"
+#include "sequencer.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+/* ── Task handles (referenced as extern in ISR files) ────────────── */
+TaskHandle_t xFileRxTask;
+TaskHandle_t xStateTask;
+TaskHandle_t xAudioTask;
+TaskHandle_t xSequencerTask;
+
+/* ── CubeMX-generated peripheral handles ─────────────────────────── */
+extern SAI_HandleTypeDef  hsai_BlockA1;
+extern UART_HandleTypeDef huart3;
+extern TIM_HandleTypeDef  htim6;
+
+int main(void)
+{
+    /* ── HAL and system init ──────────────────────────────────────── */
+    HAL_Init();
+    SystemClock_Config();   /* generated by CubeMX */
+
+    /* ── CM4: release from reset (boot sync via HSEM or direct) ──── */
+    /* CubeMX generates this when "Cortex-M4 boot" is enabled in project */
+    HAL_RCCEx_EnableBootCore(RCC_BOOT_C2);
+
+    /* ── Peripheral init (CubeMX-generated) ─────────────────────── */
+    MX_GPIO_Init();
+    MX_DMA_Init();
+    MX_USART3_UART_Init();
+    MX_SAI1_Init();
+    MX_TIM6_Init();
+
+    /* ── Sequencer: bind TIM6 as the tick source ─────────────────── */
+    sequencer_init(&htim6);
+
+    /* ── Create FreeRTOS tasks ───────────────────────────────────── */
+    xTaskCreate(StateTask,     "State",   512,  NULL, 2, &xStateTask);
+    xTaskCreate(FileRxTask,    "FileRx",  2048, NULL, 4, &xFileRxTask);
+    xTaskCreate(SequencerTask, "Seq",     1024, NULL, 6, &xSequencerTask);
+    xTaskCreate(AudioTask,     "Audio",   1024, NULL, 7, &xAudioTask);
+
+    /* ── Start scheduler ─────────────────────────────────────────── */
+    vTaskStartScheduler();
+
+    /* Never reached */
+    for (;;);
+}
+
+/* ── TIM6 period-elapsed callback → sequencer tick ──────────────── */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance != TIM6) return;
+    sequencer_tick_isr();   /* advances event pointer; notifies SequencerTask */
+}
+</code></pre>
+
+<pre><code class="language-c">/*
+ * main.c (CM4 application — minimal idle stub)
+ *
+ * The CM4 core is not used in this design. It waits for the boot event
+ * from CM7 and then enters an infinite low-power loop.
+ */
+
+#include "main.h"
+
+int main(void)
+{
+    HAL_Init();
+
+    /* Wait for CM7 to signal readiness via hardware semaphore or IPCC */
+    /* CubeMX generates this call when dual-core is configured: */
+    /* HAL_PWREx_ClearPendingEvent(); */
+
+    for (;;) {
+        __WFI();   /* wait for interrupt — effectively core off */
+    }
+}
+</code></pre>
+
+    <div class="good">
+      <strong>Complete File List</strong>
+      The CM7 application requires these source files beyond what CubeMX
+      generates: <code>file_rx.c/.h</code>, <code>midi_parser.c/.h</code>,
+      <code>audio_output.c/.h</code>, <code>state_machine.c/.h</code>,
+      <code>sequencer.c/.h</code>, and <code>synth.c/.h</code>. The sequencer
+      and synthesizer implementations are identical to those described on the
+      <a href="stm32-midi-player.html#code-sequencer" style="color:#7ab3ff;">N657X0 Custom PCB page</a>
+      — the wavetable synthesizer and TIM6-driven sequencer engine are
+      hardware-agnostic and transfer without modification.
+    </div>
+
+    <h3>Linker Script Additions</h3>
+
+<pre><code class="language-c">/* Add to STM32H755ZITX_FLASH.ld (CM7 linker script) */
+
+/* AXI SRAM: 512 KB at 0x24000000 — MIDI file receive buffer */
+.axisram (NOLOAD) :
+{
+    *(.axisram)
+} >AXI_SRAM
+
+/* SRAM1: 128 KB at 0x30000000 — SAI DMA audio buffer */
+.sram1 (NOLOAD) :
+{
+    *(.sram1)
+} >SRAM1
+</code></pre>
+
+    <div class="note">
+      <strong>MPU Configuration for Cache Coherency</strong>
+      On the STM32H755, the CM7 L1 cache is enabled by default after
+      <code>SystemClock_Config()</code>. DMA buffers in SRAM1 and AXI SRAM must
+      be either (a) marked as non-cacheable via the MPU, or (b) manually
+      cache-invalidated before reading and cache-cleaned before DMA writes. The
+      simplest approach for this design: in <code>MX_MPU_Config()</code> mark
+      the 512 KB AXI SRAM region and the SAI audio buffer region as
+      <code>MPU_ACCESS_NOT_BUFFERABLE | MPU_ACCESS_NOT_CACHEABLE</code>. This
+      eliminates all coherency issues at a small bandwidth cost — acceptable for
+      UART file transfer and audio DMA rates.
+    </div>
+
+  </main>
+
+</body>
+</html>
