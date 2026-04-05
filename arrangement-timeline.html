@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arrangement Timeline — DAW Features</title>
+
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { display: flex; min-height: 100vh; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0f0f17; color: #c8c8d8; }
+    nav.sidebar { width: 230px; min-height: 100vh; background: #16161f; border-right: 1px solid #2a2a3d; padding: 0; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar .logo { padding: 24px 20px 16px; border-bottom: 1px solid #2a2a3d; }
+    nav.sidebar .logo h1 { font-size: 1rem; font-weight: 700; color: #e0e0f0; letter-spacing: .04em; text-transform: uppercase; }
+    nav.sidebar .logo span { font-size: .75rem; color: #5a5a7a; display: block; margin-top: 4px; }
+    nav.sidebar .section-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: #4a4a6a; padding: 20px 20px 6px; }
+    nav.sidebar ul { list-style: none; padding: 0 8px; }
+    nav.sidebar ul li > a, nav.sidebar ul li.placeholder { display: block; padding: 9px 12px; border-radius: 6px; font-size: .875rem; text-decoration: none; color: #8888aa; transition: background .15s, color .15s; }
+    nav.sidebar ul li > a:hover { background: #1e1e2e; color: #c0c0e0; }
+    nav.sidebar ul li.active > a { background: #1e2a4a; color: #7ab3ff; }
+    nav.sidebar ul li.placeholder { color: #3a3a5a; cursor: default; font-style: italic; }
+    nav.sidebar ul li.placeholder::before { content: '○  '; font-size: .7rem; }
+    nav.sidebar ul:not(.submenu) > li > a::before { content: '●  '; font-size: .7rem; color: #5577aa; }
+    nav.sidebar ul.submenu { display: none; list-style: none; padding: 2px 0 8px 14px; margin: 0; }
+    nav.sidebar ul li.active > ul.submenu { display: block; }
+    nav.sidebar ul.submenu > li > a { display: block; padding: 5px 12px; border-radius: 4px; font-size: .78rem; text-decoration: none; color: #6677aa; transition: background .15s, color .15s; }
+    nav.sidebar ul.submenu > li > a::before { content: '—  '; font-size: .68rem; color: #3a4a6a; }
+    nav.sidebar ul.submenu > li > a:hover { background: #1a1a2a; color: #a0b8e8; }
+
+    main { flex: 1; padding: 60px 80px; max-width: 980px; }
+    .breadcrumb { font-size: .78rem; color: #4a4a6a; margin-bottom: 20px; }
+    .breadcrumb a { color: #5577aa; text-decoration: none; }
+    .breadcrumb a:hover { color: #7ab3ff; }
+    h1 { font-size: 1.9rem; font-weight: 700; color: #e0e0f4; margin-bottom: 10px; }
+    .subtitle { font-size: .95rem; color: #9898b8; margin-bottom: 40px; line-height: 1.5; }
+    h2 { font-size: 1.2rem; font-weight: 600; color: #b0c4e8; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #2a2a3d; }
+    h3 { font-size: .95rem; font-weight: 600; color: #a8b8d4; margin: 28px 0 10px; }
+    h4 { font-size: .85rem; font-weight: 600; color: #8899bb; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+    p { font-size: .9rem; line-height: 1.75; color: #c0c0d8; margin-bottom: 14px; }
+    .note { background: #141a28; border-left: 3px solid #3355aa; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #b0bcd4; line-height: 1.65; }
+    .note strong { color: #7ab3ff; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .warn { background: #1e160e; border-left: 3px solid #aa6633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #c8a870; line-height: 1.65; }
+    .warn strong { color: #e8a050; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .good { background: #0e1e14; border-left: 3px solid #336633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #90c890; line-height: 1.65; }
+    .good strong { color: #70e870; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    pre { margin: 20px 0 28px; border-radius: 8px; border: 1px solid #22223a; overflow-x: auto; }
+    pre code.hljs { font-family: 'JetBrains Mono','Fira Code','Cascadia Code',monospace; font-size: .82rem; line-height: 1.65; padding: 22px 24px; border-radius: 8px; background: #13131e !important; }
+    code:not(.hljs) { background: #1a1a2e; color: #a0b8e8; font-family: 'JetBrains Mono','Fira Code',monospace; font-size: .82rem; padding: 2px 6px; border-radius: 4px; }
+    table.ref { border-collapse: collapse; width: 100%; font-size: .82rem; margin: 16px 0 24px; }
+    table.ref th { background: #1a1a2e; color: #6677aa; font-weight: 600; padding: 8px 14px; border: 1px solid #2a2a3d; text-align: left; }
+    table.ref td { padding: 7px 14px; border: 1px solid #22223a; color: #b0b8cc; vertical-align: top; }
+    table.ref tr:nth-child(even) td { background: #141420; }
+    table.ref td code { font-size: .78rem; }
+
+    /* Phase badge chips */
+    .phase-tag {
+      display: inline-block; font-size: .68rem; font-weight: 700; padding: 3px 10px;
+      border-radius: 20px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .07em;
+    }
+    .phase-tag.p1 { background: #122240; color: #7ab3ff; border: 1px solid #3355aa; }
+    .phase-tag.p2 { background: #1a2210; color: #70e870; border: 1px solid #336633; }
+    .phase-tag.p3 { background: #221a08; color: #e8a050; border: 1px solid #aa6633; }
+    .phase-tag.p4 { background: #221222; color: #cc88ff; border: 1px solid #884499; }
+    .phase-tag.future { background: #181818; color: #5a5a7a; border: 1px solid #3a3a5a; }
+
+    /* Screen layout diagram */
+    .screen-diagram {
+      background: #0d1117; border: 1px solid #2a2a3d; border-radius: 8px;
+      padding: 18px 22px; margin: 20px 0 28px;
+      font-family: 'JetBrains Mono','Fira Code',monospace; font-size: .78rem;
+      color: #7ab3ff; line-height: 1.7; overflow-x: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Left Navigation Sidebar ──────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>DAW Features</h1>
+      <span>C Implementation Reference</span>
+    </div>
+
+    <div class="section-label">MIDI</div>
+    <ul>
+      <li>
+        <a href="midi-sequencer.html">MIDI Sequencer</a>
+        <ul class="submenu">
+          <li><a href="midi-sequencer.html#what-is">What Is a Sequencer?</a></li>
+          <li><a href="midi-sequencer.html#data-structures">Data Structures</a></li>
+          <li><a href="midi-sequencer.html#vlq-encoding">VLQ Encoding</a></li>
+          <li><a href="midi-sequencer.html#song-data">Song Data</a></li>
+          <li><a href="midi-sequencer.html#playback-engine">Playback Engine</a></li>
+          <li><a href="midi-sequencer.html#putting-together">Putting It Together</a></li>
+          <li><a href="midi-sequencer.html#logic-pro-model">Logic Pro: CoreAudio</a></li>
+          <li><a href="midi-sequencer.html#ableton-model">Ableton Live</a></li>
+          <li><a href="midi-sequencer.html#linux-model">Linux: ALSA &amp; JACK</a></li>
+          <li><a href="midi-sequencer.html#rtos-model">RTOS Linux</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32-midi-player.html">STM32: N657X0 Custom PCB</a>
+        <ul class="submenu">
+          <li><a href="stm32-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32-midi-player.html#design-decisions">Design Decisions</a></li>
+          <li><a href="stm32-midi-player.html#hardware">Hardware Design</a></li>
+          <li><a href="stm32-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32-midi-player.html#code-parser">MIDI File Parser</a></li>
+          <li><a href="stm32-midi-player.html#code-sequencer">Sequencer Engine</a></li>
+          <li><a href="stm32-midi-player.html#code-synth">Synthesizer</a></li>
+          <li><a href="stm32-midi-player.html#code-audio">SAI Audio Output</a></li>
+          <li><a href="stm32-midi-player.html#code-transport">Transport Controls</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32n6570-dk-midi-player.html">STM32: N6570-DK Board</a>
+        <ul class="submenu">
+          <li><a href="stm32n6570-dk-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#external-hw">External Hardware</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-codec">CS42L51 Codec Init</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-lcd">LCD Transport UI</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-audio">Audio Output</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-shared">Shared Code</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-main">Integration &amp; Main</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="nucleo-h755zi-midi-player.html">STM32: NUCLEO-H755ZI</a>
+        <ul class="submenu">
+          <li><a href="nucleo-h755zi-midi-player.html#overview">Overview</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#design-decisions">Design Decisions</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#pmod-wiring">I2S2 Pmod Wiring</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#uart-protocol">UART Transfer Protocol</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#state-machine">State Machine</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-uart-rx">UART File Receiver</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-parser">MIDI Parser</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-audio">SAI Audio Output</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-statemachine">State Machine Code</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-main">Integration &amp; Main</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">MIDI File Parser</li>
+      <li class="placeholder">MIDI Clock Sync</li>
+    </ul>
+
+    <div class="section-label">Arrangement</div>
+    <ul>
+      <li class="active">
+        <a href="arrangement-timeline.html">Arrangement Timeline</a>
+        <ul class="submenu">
+          <li><a href="#what-is">What Is a Timeline?</a></li>
+          <li><a href="#display-arch">Display Architecture</a></li>
+          <li><a href="#data-structures">Data Structures</a></li>
+          <li><a href="#phase1-engine">Phase 1: Engine</a></li>
+          <li><a href="#phase1-ui">Phase 1: LCD UI</a></li>
+          <li><a href="#phase1-main">Phase 1: Integration</a></li>
+          <li><a href="#phase2">Phase 2: Multi-Track</a></li>
+          <li><a href="#phase3">Phase 3: Transport</a></li>
+          <li><a href="#phase4">Phase 4: Tempo Map</a></li>
+          <li><a href="#roadmap">Roadmap</a></li>
+        </ul>
+      </li>
+    </ul>
+
+    <div class="section-label">System</div>
+    <ul>
+      <li>
+        <a href="freertos.html">FreeRTOS on STM32</a>
+      </li>
+      <li class="placeholder">DMA &amp; Double-Buffering</li>
+      <li class="placeholder">Clock Tree &amp; Power</li>
+    </ul>
+
+    <div class="section-label">Audio Engine</div>
+    <ul>
+      <li class="placeholder">Audio Buffer Management</li>
+      <li class="placeholder">Sample Rate Conversion</li>
+      <li class="placeholder">Plugin Host (VST/AU)</li>
+    </ul>
+
+    <div class="section-label">Mixer</div>
+    <ul>
+      <li class="placeholder">Channel Strip</li>
+      <li class="placeholder">Signal Routing</li>
+      <li class="placeholder">Automation Lanes</li>
+    </ul>
+
+    <div class="section-label">Transport</div>
+    <ul>
+      <li class="placeholder">Playhead &amp; Tempo Map</li>
+      <li class="placeholder">Loop Points</li>
+    </ul>
+  </nav>
+
+  <!-- ── Main Content ────────────────────────────────────────────── -->
+  <main>
+    <div class="breadcrumb">
+      <a href="index.html">DAW Features</a> &rsaquo; Arrangement &rsaquo; Arrangement Timeline
+    </div>
+
+    <h1>Arrangement Timeline</h1>
+    <p class="subtitle">
+      Build a bare-bones arrangement timeline on the STM32N6570-DK that schedules
+      MIDI clips against a global tick clock and visualises them on the on-board
+      5&quot; touchscreen. Each phase adds exactly one new capability, so you
+      always have working, runnable firmware at the end of every section.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 1 — What Is an Arrangement Timeline?
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="what-is">1. What Is an Arrangement Timeline?</h2>
+
+    <p>
+      A MIDI sequencer (covered in the
+      <a href="midi-sequencer.html" style="color:#7ab3ff;">MIDI Sequencer page</a>)
+      plays a <em>single, linear stream</em> of events from start to finish.
+      An <strong>arrangement timeline</strong> lifts that idea one level:
+      instead of one stream of events, it manages a collection of
+      <strong>clips</strong> — each clip is an independent block of MIDI
+      (or eventually audio) data — and determines <em>when</em> on a shared
+      global time axis each clip should start playing.
+    </p>
+
+    <p>
+      Think of it like a film editor's timeline: each coloured block on a track
+      is a clip. The playhead moves left-to-right. When the playhead reaches the
+      left edge of a clip, that clip starts playing. When it reaches the right
+      edge, the clip stops. Multiple clips can overlap on different tracks, each
+      playing independently.
+    </p>
+
+    <table class="ref">
+      <tr><th>Concept</th><th>Single Sequencer</th><th>Arrangement Timeline</th></tr>
+      <tr><td>Content unit</td><td>One MidiSong with a flat event array</td><td>Many TimelineClips, each wrapping a MidiSong</td></tr>
+      <tr><td>Time reference</td><td>Local to the song (ticks from beat 1)</td><td>Global tick cursor shared across all clips</td></tr>
+      <tr><td>Tracks</td><td>One implicit track</td><td>Multiple named tracks; clips live on a track</td></tr>
+      <tr><td>Clip placement</td><td>Clips always start at tick 0</td><td>Each clip has a <code>start_tick</code> — its position on the global axis</td></tr>
+      <tr><td>Playback engine</td><td>Iterates one event array</td><td>Scans clip list each tick; activates clips as the playhead reaches them</td></tr>
+      <tr><td>Display</td><td>Progress bar + transport buttons</td><td>Horizontal track lanes showing clip blocks; vertical playhead line</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>Ableton Live analogy</strong>
+      Ableton has two views: Session View (loops in a grid) and Arrangement View
+      (the horizontal timeline). This page builds the Arrangement View equivalent
+      — a time-ordered sequence of clips on horizontal track lanes, played back
+      by a global tick engine.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 2 — Display & Touch Architecture
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="display-arch">2. Display &amp; Touch Architecture on the STM32N6570-DK</h2>
+
+    <p>
+      If you have never written display code before, this section explains
+      the hardware pipeline from the STM32 to the glass panel, how drawing
+      functions actually work, and how touch coordinates arrive at your code.
+      Skip to <a href="#data-structures" style="color:#7ab3ff;">Section 3</a>
+      if you already know LTDC and BSP_TS.
+    </p>
+
+    <h3>2.1 — LTDC: The LCD-TFT Display Controller</h3>
+
+    <p>
+      The <strong>LTDC</strong> (LCD-TFT Display Controller) is a hardware
+      peripheral inside the STM32N657X0. Its job is to <em>continuously</em>
+      read a block of RAM called the <strong>framebuffer</strong> and drive the
+      LCD panel with the correct parallel signals — one pixel every pixel-clock
+      cycle. You never manually "send" pixels to the display; the hardware does
+      it automatically at ~60 frames per second.
+    </p>
+
+    <p>
+      The LCD panel receives four sets of signals from LTDC:
+    </p>
+    <ul style="margin: 8px 0 16px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.1;">
+      <li><strong>Pixel data</strong> — R[4:0], G[5:0], B[4:0] (16-bit RGB565 on the DK)</li>
+      <li><strong>HSYNC</strong> — horizontal sync pulse, fires once per scanline</li>
+      <li><strong>VSYNC</strong> — vertical sync pulse, fires once per frame (~60 Hz)</li>
+      <li><strong>DE</strong> — data enable, HIGH only during the visible pixel area</li>
+    </ul>
+
+    <p>
+      The pixel clock on the N6570-DK is configured via PLL2 or PLL3 in CubeMX
+      to produce approximately 33 MHz, which gives 800×480 pixels at 60 Hz
+      when combined with the blanking intervals (HSYNC/VSYNC width, back porch,
+      front porch) documented in the DK LCD datasheet.
+    </p>
+
+    <div class="note">
+      <strong>You never configure LTDC manually after CubeMX</strong>
+      Once CubeMX generates the <code>MX_LTDC_Init()</code> code and you call
+      <code>BSP_LCD_Init(0, LCD_ORIENTATION_LANDSCAPE)</code> at startup, LTDC
+      is running and displaying the framebuffer. Every subsequent drawing
+      operation is just a write to RAM.
+    </div>
+
+    <h3>2.2 — The Framebuffer: Drawing = Writing Memory</h3>
+
+    <p>
+      The framebuffer is a contiguous block of RAM that LTDC reads from.
+      On the N6570-DK it lives in AXISRAM starting at <code>0x24000000</code>.
+    </p>
+
+    <p>
+      The DK uses <strong>RGB565</strong> pixel format: each pixel is exactly
+      2 bytes (a <code>uint16_t</code>). The bit layout is:
+    </p>
+
+    <table class="ref">
+      <tr><th>Bits</th><th>Field</th><th>Range</th><th>Example</th></tr>
+      <tr><td>[15:11]</td><td>Red</td><td>0–31</td><td>0x1F = full red</td></tr>
+      <tr><td>[10:5]</td><td>Green</td><td>0–63</td><td>0x3F = full green</td></tr>
+      <tr><td>[4:0]</td><td>Blue</td><td>0–31</td><td>0x1F = full blue</td></tr>
+    </table>
+
+    <p>
+      The framebuffer is laid out row-by-row, left-to-right. Pixel (x, y) lives at
+      byte offset <code>(y × 800 + x) × 2</code> from the base address.
+      Total size: 800 × 480 × 2 = <strong>768 KB</strong>.
+    </p>
+
+    <p>
+      You almost never calculate these offsets yourself. The DK BSP provides
+      drawing functions that handle addressing internally:
+    </p>
+
+    <table class="ref">
+      <tr><th>BSP Function</th><th>What It Does</th></tr>
+      <tr><td><code>BSP_LCD_Init(0, LCD_ORIENTATION_LANDSCAPE)</code></td><td>Initialise LTDC, point it at the AXISRAM framebuffer, enable display</td></tr>
+      <tr><td><code>BSP_LCD_SetActiveLayer(0, 0)</code></td><td>Select Layer 0 (the only layer in Phase 1)</td></tr>
+      <tr><td><code>BSP_LCD_FillRect(0, x, y, w, h, color)</code></td><td>Fill a rectangle with an RGB565 colour (uses DMA2D for large fills)</td></tr>
+      <tr><td><code>BSP_LCD_DisplayStringAt(0, x, y, str, mode)</code></td><td>Render a null-terminated string using the built-in font</td></tr>
+      <tr><td><code>BSP_LCD_SetTextColor(0, color)</code></td><td>Set the colour used by the next DisplayStringAt call</td></tr>
+      <tr><td><code>BSP_LCD_Refresh(0)</code></td><td>On some BSP versions, signals end-of-frame; on others it is a no-op since LTDC reads continuously</td></tr>
+    </table>
+
+    <div class="note">
+      <strong>DMA2D — The Chrom-ART Accelerator</strong>
+      <code>BSP_LCD_FillRect()</code> internally uses the DMA2D peripheral for
+      rectangles larger than a few dozen pixels. DMA2D is a dedicated hardware
+      pixel fill/copy engine — it writes the fill colour into the framebuffer
+      without tying up the CPU. For small items (text, thin lines) the BSP uses
+      direct CPU writes instead. You don't need to call DMA2D yourself.
+    </div>
+
+    <h3>2.3 — Touch Controller: How Coordinates Arrive</h3>
+
+    <p>
+      The N6570-DK's 5&quot; panel has a <strong>capacitive multi-touch
+      overlay</strong> (typically a GT911 or FT series IC). It sits on a
+      separate I2C bus from the audio codec and communicates finger positions
+      back to the STM32.
+    </p>
+
+    <p>
+      Here is the chain from finger to code:
+    </p>
+    <ol style="margin: 8px 0 20px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.3;">
+      <li>Finger touches glass → touch IC detects change in capacitance grid.</li>
+      <li>Touch IC writes coordinates into its own internal registers and asserts its <strong>INT</strong> pin.</li>
+      <li>The INT pin is connected to a GPIO on the STM32 (configured as an EXTI input in the BSP).</li>
+      <li>The BSP's EXTI handler sets a flag; <code>BSP_TS_GetState()</code> reads the touch IC via I2C and returns the result.</li>
+      <li>Your UITask polls <code>BSP_TS_GetState()</code> every ~20 ms and acts on touch points.</li>
+    </ol>
+
+    <p>
+      The BSP abstracts the IC completely. Your code only ever calls two
+      functions:
+    </p>
+
+<pre><code class="language-c">/*
+ * Initialise the touch controller (call once, after BSP_LCD_Init).
+ * Parameters are the display width and height in pixels.
+ */
+BSP_TS_Init(800, 480);
+
+/*
+ * Poll for touch points.  Fill in a TS_State_t struct.
+ *
+ * TS_State_t ts;
+ * BSP_TS_GetState(0, &ts);
+ *
+ * Fields used:
+ *   ts.TouchDetected              — non-zero if at least one finger is down
+ *   ts.TouchX[0], ts.TouchY[0]   — pixel coords of the first touch point
+ *   ts.TouchX[1], ts.TouchY[1]   — second touch point (multi-touch, Phase 3+)
+ *
+ * Coordinates are always in landscape orientation, origin top-left:
+ *   x: 0 (left) → 799 (right)
+ *   y: 0 (top)  → 479 (bottom)
+ */
+TS_State_t ts;
+BSP_TS_GetState(0, &ts);
+if (ts.TouchDetected) {
+    uint16_t tx = ts.TouchX[0];
+    uint16_t ty = ts.TouchY[0];
+    /* hit-test tx, ty against your UI zones */
+}
+</code></pre>
+
+    <h3>2.4 — Drawing Model: Write, Then the Hardware Shows It</h3>
+
+    <p>
+      The LTDC peripheral reads the framebuffer <em>continuously</em>, every
+      frame. There is no "push frame to display" call you have to make.
+      The workflow in your UITask is simply:
+    </p>
+    <ol style="margin: 8px 0 20px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.3;">
+      <li>Call <code>BSP_LCD_FillRect()</code> and <code>BSP_LCD_DisplayStringAt()</code> to draw your UI into the framebuffer.</li>
+      <li>Optionally call <code>BSP_LCD_Refresh(0)</code> to flush any cached writes.</li>
+      <li>LTDC automatically reads the updated framebuffer and shows it at the next VSYNC.</li>
+    </ol>
+
+    <p>
+      In Phase 1 we redraw the <em>entire screen</em> every 50 ms (20 Hz). This
+      is the simplest possible approach — clear everything, then redraw. It is
+      fast enough for a transport UI because the DMA2D handles large fills without
+      CPU stalls.
+    </p>
+
+    <div class="warn">
+      <strong>Tearing (and how to avoid it in later phases)</strong>
+      If LTDC is scanning the screen while you are mid-draw, the display can
+      show a partially-updated frame — a horizontal glitch line called a
+      <em>tear</em>. At 20 Hz redraws the chance of catching a tear is low,
+      but it can happen. Phase 3 introduces a <strong>VSYNC-aligned swap</strong>
+      using the LTDC line interrupt to start drawing only after the beam has
+      passed the bottom of the screen.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 3 — Phase 1 Data Structures
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="data-structures">3. Phase 1 Data Structures</h2>
+
+    <span class="phase-tag p1">Phase 1 — Bare-Bones</span>
+
+    <p>
+      Three structs model the entire timeline. <code>TimelineClip</code>
+      is a MIDI clip placed at a specific tick position. <code>Timeline</code>
+      is the container for all clips on all tracks. <code>TimelineEngine</code>
+      is the runtime playback cursor — it is the only thing that changes during
+      playback.
+    </p>
+
+<pre><code class="language-c">/*
+ * timeline.h
+ *
+ * Arrangement timeline data structures.
+ * Builds on MidiSong / MidiEvent / vlq_decode from midi_sequencer.h.
+ */
+
+#pragma once
+#include &lt;stdint.h&gt;
+#include &lt;stdbool.h&gt;
+#include "midi_sequencer.h"   /* MidiSong, MidiEvent, vlq_decode */
+
+#define TIMELINE_MAX_CLIPS   16   /* hard cap — increase as needed */
+
+
+/* ── TimelineClip ─────────────────────────────────────────────────────────────
+ *
+ * A single MIDI clip placed on the arrangement timeline.
+ *
+ * start_tick   — The global tick at which this clip begins.
+ *                Must be monotonically increasing across the clip array
+ *                (the engine assumes clips are sorted by start_tick).
+ *
+ * length_ticks — The visual width of the clip block on the LCD.
+ *                In Phase 1 this is informational only (the engine plays
+ *                through the song regardless of this value).
+ *                Set it to the total accumulated tick length of the MidiSong
+ *                so the drawn block matches the actual audio duration.
+ *
+ * song         — Pointer to the MidiSong to play.  The song's events array
+ *                must remain valid for the lifetime of playback.
+ *
+ * name         — Label shown inside the clip block on the display.
+ *                Keep it short (≤ 12 chars) to fit the block width.
+ *
+ * track_index  — Added in Phase 2.  In Phase 1 all clips are on track 0;
+ *                this field is present but ignored by the Phase 1 engine.
+ */
+typedef struct {
+    uint32_t    start_tick;     /* when the clip begins (global ticks)      */
+    uint32_t    length_ticks;   /* visual clip length in ticks              */
+    MidiSong   *song;           /* MIDI event data to play                  */
+    const char *name;           /* display label shown in the clip block    */
+    uint8_t     track_index;    /* which track row (0-based); Phase 2+      */
+} TimelineClip;
+
+
+/* ── Timeline ─────────────────────────────────────────────────────────────────
+ *
+ * The arrangement container.  Holds all clips and the overall length.
+ *
+ * IMPORTANT: clips[] MUST be sorted in ascending order of start_tick.
+ * The engine uses an incremental "next_clip_idx" pointer and relies on
+ * sorted order to stop scanning early.
+ *
+ * total_ticks — used for the playhead-end check and loop-back calculation.
+ *               Set it to the start_tick + length_ticks of the last clip,
+ *               or add a bar or two of silence after the last clip.
+ */
+typedef struct {
+    TimelineClip clips[TIMELINE_MAX_CLIPS];
+    uint32_t     clip_count;
+    uint32_t     total_ticks;   /* total arrangement length in ticks        */
+} Timeline;
+
+
+/* ── TimelineEngine ───────────────────────────────────────────────────────────
+ *
+ * All mutable runtime state.  A single instance lives in .bss (global or
+ * static).  The SequencerTask reads/writes it; UITask reads it read-only
+ * (for playhead position).  Access is coordinated by a FreeRTOS mutex
+ * (added in Phase 3 — in Phase 1, UITask simply reads global_tick with
+ * no locking since uint32_t reads are atomic on Cortex-M33).
+ *
+ * global_tick      — Current playhead position in MIDI ticks.
+ *                    Incremented once per TIM6 interrupt.
+ *
+ * next_clip_idx    — Index of the next clip in timeline->clips[] that has
+ *                    not yet been activated.  When global_tick reaches
+ *                    clips[next_clip_idx].start_tick, that clip is activated.
+ *
+ * active_clip      — Index of the currently playing clip, or -1 if no clip
+ *                    is active.  Phase 1 supports one active clip at a time.
+ *
+ * event_idx        — Which event in active_clip's MidiSong we are waiting for.
+ *
+ * ticks_to_next    — Countdown in MIDI ticks until events[event_idx] should fire.
+ *                    Decremented once per TIM6 tick; when it reaches 0 the event fires.
+ *
+ * playing / loop   — Transport state flags.
+ */
+typedef struct {
+    Timeline   *timeline;
+
+    uint32_t    global_tick;    /* playhead position — read by UITask       */
+
+    uint32_t    next_clip_idx;  /* next clip waiting to be activated        */
+    int32_t     active_clip;    /* currently playing clip index, -1 = none  */
+    uint32_t    event_idx;      /* index of next event to fire              */
+    uint32_t    ticks_to_next;  /* ticks remaining until next event fires   */
+
+    bool        playing;
+    bool        loop;
+} TimelineEngine;
+
+
+/* ── Public API ───────────────────────────────────────────────────────────── */
+void timeline_engine_init(TimelineEngine *eng, Timeline *tl);
+void timeline_engine_tick(TimelineEngine *eng);  /* call from TIM6 ISR / SequencerTask */
+void timeline_engine_play(TimelineEngine *eng);
+void timeline_engine_stop(TimelineEngine *eng);
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 4 — Phase 1 Engine
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="phase1-engine">4. Phase 1 — Timeline Engine</h2>
+
+    <span class="phase-tag p1">Phase 1 — Bare-Bones</span>
+
+    <p>
+      The engine is called once per MIDI tick from <code>SequencerTask</code>
+      (which wakes on a TIM6 notification, exactly like the single-song
+      sequencer). Each call does three things in order:
+    </p>
+    <ol style="margin: 8px 0 20px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.3;">
+      <li>Advance the global tick counter.</li>
+      <li>Check whether the next pending clip's <code>start_tick</code> has arrived; if so, activate it.</li>
+      <li>Count down the active clip's <code>ticks_to_next</code>; when it reaches zero, fire the event and load the next one.</li>
+    </ol>
+
+<pre><code class="language-c">/*
+ * timeline.c
+ *
+ * Arrangement timeline playback engine.
+ * Calls send_midi() — same stub/function used by the MIDI Sequencer page.
+ */
+
+#include "timeline.h"
+#include &lt;string.h&gt;
+
+/* Forward declaration — same MIDI output function used throughout the project */
+extern void send_midi(uint8_t status, uint8_t note, uint8_t velocity);
+
+
+/* ── timeline_engine_init ───────────────────────────────────────────────── */
+void timeline_engine_init(TimelineEngine *eng, Timeline *tl)
+{
+    memset(eng, 0, sizeof(*eng));
+    eng->timeline    = tl;
+    eng->active_clip = -1;      /* -1 = no clip currently playing          */
+    eng->playing     = false;
+    eng->loop        = false;
+}
+
+
+/* ── timeline_engine_play / stop ────────────────────────────────────────── */
+void timeline_engine_play(TimelineEngine *eng)  { eng->playing = true;  }
+
+void timeline_engine_stop(TimelineEngine *eng)
+{
+    eng->playing       = false;
+    eng->global_tick   = 0;
+    eng->next_clip_idx = 0;
+    eng->active_clip   = -1;
+    eng->event_idx     = 0;
+    eng->ticks_to_next = 0;
+    /* In a real implementation you would also send MIDI All-Notes-Off here
+     * to silence any held notes:
+     *   send_midi(0xB0, 0x7B, 0x00);   // CC 123 = All Notes Off, channel 0
+     */
+}
+
+
+/* ── timeline_engine_tick ───────────────────────────────────────────────── *
+ *
+ * Called once per MIDI tick.  The caller (SequencerTask, woken by TIM6)
+ * has already set TIM6 ARR to fire at the correct µs interval for the
+ * current tempo, so one call here = one MIDI tick.
+ *
+ * Step-by-step walk-through:
+ *
+ *  1. Increment global_tick.
+ *
+ *  2. Clip activation loop:
+ *     Walk clips[] starting from next_clip_idx (not from 0 — this is the
+ *     optimisation that makes the engine O(1) per tick rather than O(N)).
+ *     Because clips are sorted by start_tick, we can break as soon as we
+ *     see a clip whose start_tick is still in the future.
+ *
+ *     When a clip activates:
+ *       - Set active_clip to its index.
+ *       - Set event_idx = 0 (start at the first event).
+ *       - Set ticks_to_next = delta of events[0].
+ *         This is the time from the clip's start to the very first MIDI event.
+ *         Most clips begin with a delta-0 Note On, so ticks_to_next = 0 and
+ *         the first event fires on this exact tick.
+ *
+ *  3. Tick-down and event dispatch:
+ *     If ticks_to_next > 0: decrement it; nothing fires this tick.
+ *     If ticks_to_next == 0: fire events[event_idx], advance event_idx, and
+ *     load ticks_to_next = delta of the new events[event_idx].
+ *     Loop this step while the new delta is also 0 (back-to-back same-tick events).
+ *     When event_idx reaches num_events, the clip is exhausted; set active_clip = -1.
+ *
+ *  4. Loop-back:
+ *     If loop is enabled and global_tick has reached or passed total_ticks,
+ *     rewind to tick 0 and restart.
+ */
+void timeline_engine_tick(TimelineEngine *eng)
+{
+    if (!eng->playing) return;
+
+    eng->global_tick++;
+
+    /* ── Step 2: Activate any clips whose start time has arrived ─── */
+    while (eng->next_clip_idx &lt; eng->timeline->clip_count) {
+        TimelineClip *nc = &eng->timeline->clips[eng->next_clip_idx];
+
+        if (eng->global_tick &lt; nc->start_tick) break; /* sorted — no earlier clips remain */
+
+        /*
+         * This clip's start tick has arrived (or we passed it, which
+         * can happen if start_tick = 0 and we were stopped/rewound).
+         * Activate it, overwriting any previously active clip.
+         * Phase 2 will maintain one active slot per track instead.
+         */
+        eng->active_clip   = (int32_t)eng->next_clip_idx;
+        eng->event_idx     = 0;
+        eng->next_clip_idx++;
+
+        /* Prime the countdown with the first event's delta time */
+        MidiSong *song = nc->song;
+        if (song->num_events &gt; 0) {
+            eng->ticks_to_next = vlq_decode(song->events[0].delta_vlq,
+                                            song->events[0].vlq_len);
+        } else {
+            eng->ticks_to_next = 0;
+            eng->active_clip   = -1; /* empty clip — nothing to play */
+        }
+    }
+
+    /* ── Step 3: Advance the active clip ─────────────────────────── */
+    if (eng->active_clip &lt; 0) goto step4;   /* nothing playing */
+
+    if (eng->ticks_to_next &gt; 0) {
+        eng->ticks_to_next--;
+        goto step4;
+    }
+
+    /*
+     * ticks_to_next == 0.  Fire all events at this tick position.
+     * We loop because multiple events can share the same tick
+     * (e.g. a chord: several Note On events all with delta = 0).
+     */
+    {
+        TimelineClip *clip = &eng->timeline->clips[eng->active_clip];
+        MidiSong     *song  = clip->song;
+
+        while (eng->event_idx &lt; song->num_events) {
+            MidiEvent *ev = &song->events[eng->event_idx];
+
+            /* Fire this event */
+            send_midi(ev->status, ev->note, ev->velocity);
+            eng->event_idx++;
+
+            if (eng->event_idx &gt;= song->num_events) {
+                /* Clip exhausted — all events have been sent */
+                eng->active_clip = -1;
+                break;
+            }
+
+            /* Load the next event's delta */
+            eng->ticks_to_next = vlq_decode(
+                song->events[eng->event_idx].delta_vlq,
+                song->events[eng->event_idx].vlq_len);
+
+            if (eng->ticks_to_next &gt; 0) break; /* next event is in the future */
+            /* delta == 0: loop again to fire this event on the same tick */
+        }
+    }
+
+step4:
+    /* ── Step 4: Loop-back if arrangement end reached ────────────── */
+    if (eng->loop &amp;&amp; eng->global_tick &gt;= eng->timeline->total_ticks) {
+        eng->global_tick   = 0;
+        eng->next_clip_idx = 0;
+        eng->active_clip   = -1;
+        eng->event_idx     = 0;
+        eng->ticks_to_next = 0;
+    }
+}
+</code></pre>
+
+    <div class="note">
+      <strong>Why clips must be sorted by start_tick</strong>
+      The engine only increments <code>next_clip_idx</code> — it never scans
+      backwards. If clips were unsorted, a clip at tick 100 would be skipped
+      the moment a clip at tick 200 was activated first. Sorting is a one-time
+      cost done at project load time, not during playback.
+    </div>
+
+    <h3>Example Song Data — Two Clips on the Timeline</h3>
+
+    <p>
+      Here is the minimal setup to drive the engine: two <code>MidiSong</code>
+      structs (the Mary / Twinkle event arrays from the sequencer page) placed
+      on the timeline, one starting at bar 1 and the second at bar 5.
+    </p>
+
+<pre><code class="language-c">/*
+ * song_data.c  (excerpt)
+ *
+ * Two clips placed on the timeline.
+ *
+ * Timing: 480 ticks/beat, 120 BPM.
+ * One bar = 4 beats = 4 × 480 = 1920 ticks.
+ *
+ * Clip A starts at bar 1 (tick 0).
+ * Clip B starts at bar 5 (tick 7680 = 4 bars × 1920).
+ */
+
+/* --- Mary Had a Little Lamb event array (abbreviated) ---
+ * See the MIDI Sequencer page for the full array. */
+static MidiEvent mary_events[] = {
+    { {0x00},       1, 0x90, 64, 80 },  /* E4 Note On  */
+    { {0x83, 0x60}, 2, 0x80, 64,  0 },  /* E4 Note Off (480 ticks) */
+    /* ... more events ... */
+};
+static MidiSong mary_song = {
+    .ticks_per_beat = 480,
+    .tempo_us       = 500000,   /* 120 BPM */
+    .num_events     = sizeof(mary_events) / sizeof(mary_events[0]),
+    .events         = mary_events,
+};
+
+/* --- Twinkle Twinkle Little Star (abbreviated) --- */
+static MidiEvent twinkle_events[] = {
+    { {0x00},       1, 0x90, 60, 80 },  /* C4 Note On */
+    { {0x83, 0x60}, 2, 0x80, 60,  0 },  /* C4 Note Off */
+    /* ... */
+};
+static MidiSong twinkle_song = {
+    .ticks_per_beat = 480,
+    .tempo_us       = 500000,
+    .num_events     = sizeof(twinkle_events) / sizeof(twinkle_events[0]),
+    .events         = twinkle_events,
+};
+
+/* ── Arrange clips on the timeline ──────────────────────────────── */
+Timeline g_timeline = {
+    .clip_count  = 2,
+    .total_ticks = 15360,    /* 8 bars total */
+    .clips = {
+        {
+            .start_tick   = 0,     /* bar 1 */
+            .length_ticks = 3840,  /* 2 bars */
+            .song         = &mary_song,
+            .name         = "Mary",
+            .track_index  = 0,
+        },
+        {
+            .start_tick   = 7680,  /* bar 5 (4 bars × 1920 ticks) */
+            .length_ticks = 3840,  /* 2 bars */
+            .song         = &twinkle_song,
+            .name         = "Twinkle",
+            .track_index  = 0,
+        },
+    },
+};
+
+TimelineEngine g_engine;   /* zero-initialised in .bss */
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 5 — Phase 1 LCD UI
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="phase1-ui">5. Phase 1 — LCD Timeline UI</h2>
+
+    <span class="phase-tag p1">Phase 1 — Bare-Bones</span>
+
+    <h3>5.1 — Screen Layout</h3>
+
+    <p>
+      The 800×480 screen is divided into three bands. In Phase 1 only the
+      single track lane and the transport bar are functional; the second track
+      row is empty and is filled in Phase 2.
+    </p>
+
+    <div class="screen-diagram">  800 px wide
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │  ARRANGEMENT TIMELINE              BPM: 120                    [⟳ LOOP]      │  y   0 –  49  (header bar)
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │  1         2         3         4         5         6         7         8     │  y  50 –  69  (bar ruler)
+ ├──────┬───────────────────────────────────────────────────────────────────────┤
+ │ Tr 1 │  [═══ Mary ═══════]            [══ Twinkle ═════]                     │  y  70 – 169  (track 1)
+ ├──────┴───────────────────────────────────────────────────────────────────────┤
+ │      │                                  (empty — Phase 2 adds Track 2)       │  y 170 – 269  (track 2, grey)
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │                    ▲ playhead (2 px vertical line, moves right)              │
+ │                                                                              │
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │  [■ STOP]        [▶ PLAY / ▐▐ PAUSE]        Vol:  ──────────●──────  80%     │  y 390 – 479  (transport)
+ └──────────────────────────────────────────────────────────────────────────────┘
+    </div>
+
+    <p>
+      The <strong>track label column</strong> is 60 px wide on the left.
+      The <strong>timeline drawing area</strong> starts at x=60 and is 740 px wide.
+      A helper function converts a global tick value to a pixel x coordinate
+      within that 740 px area.
+    </p>
+
+    <h3>5.2 — Code</h3>
+
+<pre><code class="language-c">/*
+ * timeline_ui.c
+ *
+ * Arrangement timeline LCD UI for the STM32N6570-DK.
+ *
+ * This file is responsible for:
+ *   - Drawing the bar ruler
+ *   - Drawing clip blocks for each TimelineClip
+ *   - Drawing the moving playhead line
+ *   - Drawing the transport buttons and volume slider
+ *   - Processing touch events and routing them to the engine
+ *
+ * All drawing uses the DK BSP functions described in Section 2.
+ * Drawing is done at ~20 Hz (every 50 ms) from UITask.
+ */
+
+#include "timeline_ui.h"
+#include "timeline.h"
+#include "cs42l51_init.h"                       /* CS42L51_SetVolume()     */
+#include "stm32n6570_discovery_lcd.h"            /* BSP_LCD_* functions    */
+#include "stm32n6570_discovery_ts.h"             /* BSP_TS_GetState()      */
+#include &lt;stdio.h&gt;                               /* snprintf               */
+#include &lt;string.h&gt;
+
+/* ── Screen geometry constants ──────────────────────────────────────────── */
+#define SCREEN_W            800
+#define SCREEN_H            480
+
+#define HEADER_Y            0
+#define HEADER_H            50
+#define RULER_Y             50
+#define RULER_H             20
+#define TRACK_LABEL_W       60      /* width of the "Tr 1" label column     */
+#define TRACK_AREA_X        60      /* timeline drawing starts here         */
+#define TRACK_AREA_W        740     /* 800 - 60                             */
+#define TRACK1_Y            70
+#define TRACK_H             100
+#define TRACK2_Y            170     /* Phase 2: second track row            */
+#define TRANSPORT_Y         390
+#define TRANSPORT_H         90
+
+/* ── RGB565 colour palette ───────────────────────────────────────────────── */
+#define COL_BG              0x0861U  /* very dark blue-grey background       */
+#define COL_PANEL           0x10A2U  /* slightly lighter for header/footer  */
+#define COL_TRACK_BG        0x18C3U  /* track row background                */
+#define COL_CLIP_IDLE       0x04FFU  /* cyan — inactive clip block          */
+#define COL_CLIP_ACTIVE     0x07E0U  /* green — currently playing clip      */
+#define COL_CLIP_BORDER     0x0EFFU  /* brighter cyan border                */
+#define COL_PLAYHEAD        0xF800U  /* red playhead line                   */
+#define COL_RULER_LINE      0x3186U  /* dim ruler tick marks                */
+#define COL_TEXT            0xFFFFU  /* white                               */
+#define COL_TEXT_DIM        0x7BEFU  /* grey                                */
+#define COL_ACCENT          0x04FFU  /* accent (same as idle clip)          */
+#define COL_BTN_STOP        0xF800U  /* red stop button                     */
+#define COL_BTN_PLAY        0x07E0U  /* green play button                   */
+#define COL_BTN_IDLE        0x2945U  /* dark grey idle button               */
+#define COL_PROGRESS_FG     0x04FFU  /* filled part of volume slider        */
+#define COL_PROGRESS_BG     0x3186U  /* unfilled part                       */
+
+/* ── Touch zone struct and instances ────────────────────────────────────── */
+typedef struct { uint16_t x, y, w, h; } Zone;
+
+static const Zone ZONE_STOP   = {  30, 400, 160,  60 };
+static const Zone ZONE_PLAY   = { 220, 400, 200,  60 };
+static const Zone ZONE_LOOP   = { 680,  10, 110,  30 };
+static const Zone ZONE_VOL    = {  80, 460, 620,  14 };  /* thin slider */
+
+/* ── Mutable UI state ────────────────────────────────────────────────────── */
+static uint8_t  g_volume     = 180;   /* 0–255 linear                       */
+static uint32_t g_bpm        = 120;
+static bool     g_loop       = false;
+
+/* ── Pointer to the engine (set by timeline_ui_bind) ─────────────────────── */
+static TimelineEngine *s_eng  = NULL;
+static Timeline       *s_tl   = NULL;
+
+void timeline_ui_bind(TimelineEngine *eng, Timeline *tl)
+{
+    s_eng = eng;
+    s_tl  = tl;
+}
+
+
+/* ── Utility: convert global tick → screen x ────────────────────────────── *
+ *
+ * Maps a tick value within [0, total_ticks] to a pixel x within
+ * [TRACK_AREA_X, TRACK_AREA_X + TRACK_AREA_W].
+ *
+ * We use uint64_t for the intermediate multiplication to prevent overflow:
+ * tick can be up to ~15 000, TRACK_AREA_W is 740 — well within 32 bits,
+ * but larger arrangements (50 000+ ticks) could overflow uint32_t×uint32_t.
+ */
+static uint16_t tick_to_x(uint32_t tick, uint32_t total_ticks)
+{
+    if (total_ticks == 0) return TRACK_AREA_X;
+    if (tick &gt; total_ticks) tick = total_ticks;
+    uint32_t offset = (uint32_t)((uint64_t)tick * TRACK_AREA_W / total_ticks);
+    return (uint16_t)(TRACK_AREA_X + offset);
+}
+
+
+/* ── Utility: filled rectangle (thin BSP wrapper) ───────────────────────── */
+static void frect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t col)
+{
+    if (w == 0 || h == 0) return;
+    BSP_LCD_FillRect(0, x, y, w, h, col);
+}
+
+/* ── Utility: text ───────────────────────────────────────────────────────── */
+static void ftext(uint16_t x, uint16_t y, const char *str, uint16_t col)
+{
+    BSP_LCD_SetTextColor(0, col);
+    BSP_LCD_DisplayStringAt(0, x, y, (const uint8_t *)str, LEFT_MODE);
+}
+
+/* ── Utility: hit-test ───────────────────────────────────────────────────── */
+static bool hit(const Zone *z, uint16_t tx, uint16_t ty)
+{
+    return tx &gt;= z-&gt;x &amp;&amp; tx &lt; z-&gt;x + z-&gt;w &amp;&amp;
+           ty &gt;= z-&gt;y &amp;&amp; ty &lt; z-&gt;y + z-&gt;h;
+}
+
+
+/* ── Draw the bar ruler ─────────────────────────────────────────────────── *
+ *
+ * The ruler shows bar numbers at regular intervals.
+ * A "bar" = ticks_per_beat × beats_per_bar = 480 × 4 = 1920 ticks (at 4/4).
+ *
+ * We draw a short vertical tick mark at each bar boundary and print the
+ * bar number below it.  Only print every 2nd or 4th number if they overlap.
+ */
+static void draw_ruler(uint32_t total_ticks, uint16_t ticks_per_beat)
+{
+    frect(TRACK_AREA_X, RULER_Y, TRACK_AREA_W, RULER_H, COL_PANEL);
+
+    const uint32_t ticks_per_bar = ticks_per_beat * 4;   /* assumes 4/4 */
+    if (ticks_per_bar == 0) return;
+
+    char label[8];
+    uint32_t bar_tick = 0;
+    uint32_t bar_num  = 1;
+
+    while (bar_tick &lt;= total_ticks) {
+        uint16_t x = tick_to_x(bar_tick, total_ticks);
+        /* Tick mark */
+        frect(x, RULER_Y, 1, RULER_H - 4, COL_RULER_LINE);
+        /* Label — only every 2 bars to avoid crowding */
+        if ((bar_num &amp; 1) == 1) {
+            snprintf(label, sizeof(label), "%lu", bar_num);
+            ftext(x + 3, RULER_Y + 4, label, COL_TEXT_DIM);
+        }
+        bar_tick += ticks_per_bar;
+        bar_num++;
+    }
+}
+
+
+/* ── Draw one clip block ────────────────────────────────────────────────── *
+ *
+ * Renders a coloured rectangle for a clip on the given track row.
+ * The clip is highlighted green when the engine's active_clip matches it.
+ *
+ * clip_idx  — index in timeline->clips[]
+ * track_y   — top y pixel of the track row
+ */
+static void draw_clip(uint32_t clip_idx, uint16_t track_y, uint32_t total_ticks,
+                      int32_t active_clip_idx)
+{
+    const TimelineClip *clip = &s_tl-&gt;clips[clip_idx];
+
+    uint16_t x1 = tick_to_x(clip-&gt;start_tick,
+                             total_ticks);
+    uint16_t x2 = tick_to_x(clip-&gt;start_tick + clip-&gt;length_ticks,
+                             total_ticks);
+    uint16_t w  = (x2 &gt; x1) ? (x2 - x1) : 1;
+
+    bool is_active = ((int32_t)clip_idx == active_clip_idx);
+    uint16_t fill  = is_active ? COL_CLIP_ACTIVE : COL_CLIP_IDLE;
+
+    /* Clip body */
+    frect(x1, track_y + 4, w, TRACK_H - 8, fill);
+
+    /* 1px border — slightly brighter than fill */
+    frect(x1,         track_y + 4,             w, 1,           COL_CLIP_BORDER);
+    frect(x1,         track_y + 4 + TRACK_H-9, w, 1,           COL_CLIP_BORDER);
+    frect(x1,         track_y + 4,             1, TRACK_H - 8, COL_CLIP_BORDER);
+    frect(x1 + w - 1, track_y + 4,             1, TRACK_H - 8, COL_CLIP_BORDER);
+
+    /* Clip name — drawn in dark text inside the block */
+    if (w &gt; 20) {
+        BSP_LCD_SetTextColor(0, 0x0000U);  /* black text */
+        BSP_LCD_DisplayStringAt(0, x1 + 4, track_y + 12,
+                                (const uint8_t *)clip-&gt;name, LEFT_MODE);
+    }
+}
+
+
+/* ── Draw the playhead ──────────────────────────────────────────────────── *
+ *
+ * A 2-pixel-wide vertical red line spanning from the ruler down through
+ * both track rows.  It moves smoothly as global_tick advances.
+ */
+static void draw_playhead(uint32_t global_tick, uint32_t total_ticks)
+{
+    uint16_t x = tick_to_x(global_tick, total_ticks);
+    /* Clamp to timeline area */
+    if (x &lt; TRACK_AREA_X) x = TRACK_AREA_X;
+    if (x &gt; TRACK_AREA_X + TRACK_AREA_W - 2) x = TRACK_AREA_X + TRACK_AREA_W - 2;
+    frect(x, RULER_Y, 2, TRACK2_Y + TRACK_H - RULER_Y, COL_PLAYHEAD);
+}
+
+
+/* ── Draw the transport bar ─────────────────────────────────────────────── */
+static void draw_transport(bool playing)
+{
+    frect(0, TRANSPORT_Y, SCREEN_W, TRANSPORT_H, COL_PANEL);
+
+    /* STOP button */
+    frect(ZONE_STOP.x, ZONE_STOP.y, ZONE_STOP.w, ZONE_STOP.h,
+          !playing ? COL_BTN_STOP : COL_BTN_IDLE);
+    BSP_LCD_SetTextColor(0, COL_TEXT);
+    BSP_LCD_DisplayStringAt(0, ZONE_STOP.x + 50, ZONE_STOP.y + 20,
+                            (const uint8_t *)"STOP", LEFT_MODE);
+
+    /* PLAY / PAUSE button */
+    frect(ZONE_PLAY.x, ZONE_PLAY.y, ZONE_PLAY.w, ZONE_PLAY.h,
+          playing ? COL_BTN_PLAY : COL_BTN_IDLE);
+    BSP_LCD_SetTextColor(0, COL_TEXT);
+    BSP_LCD_DisplayStringAt(0, ZONE_PLAY.x + 60, ZONE_PLAY.y + 20,
+                            (const uint8_t *)(playing ? "PAUSE" : " PLAY"),
+                            LEFT_MODE);
+
+    /* LOOP toggle */
+    frect(ZONE_LOOP.x, ZONE_LOOP.y, ZONE_LOOP.w, ZONE_LOOP.h,
+          g_loop ? COL_ACCENT : COL_BTN_IDLE);
+    BSP_LCD_SetTextColor(0, COL_TEXT);
+    BSP_LCD_DisplayStringAt(0, ZONE_LOOP.x + 16, ZONE_LOOP.y + 8,
+                            (const uint8_t *)"LOOP", LEFT_MODE);
+
+    /* Volume slider */
+    frect(0, TRANSPORT_Y + 76, SCREEN_W, 14, COL_PANEL);
+    ftext(10, TRANSPORT_Y + 77, "VOL", COL_TEXT_DIM);
+    frect(ZONE_VOL.x, ZONE_VOL.y, ZONE_VOL.w, ZONE_VOL.h, COL_PROGRESS_BG);
+    uint16_t vol_fill = (uint16_t)((uint32_t)ZONE_VOL.w * g_volume / 255);
+    frect(ZONE_VOL.x, ZONE_VOL.y, vol_fill, ZONE_VOL.h, COL_PROGRESS_FG);
+    char vol_str[8];
+    snprintf(vol_str, sizeof(vol_str), "%d%%", (int)(g_volume * 100 / 255));
+    ftext(ZONE_VOL.x + ZONE_VOL.w + 8, ZONE_VOL.y, vol_str, COL_TEXT);
+}
+
+
+/* ── Full screen redraw (called at 20 Hz from UITask) ───────────────────── *
+ *
+ * The draw order matters: background first, then ruler, then clips, then
+ * the playhead on top of the clips, then the transport bar.
+ * The playhead must be drawn AFTER the clips so it is not overwritten.
+ */
+void timeline_ui_draw(void)
+{
+    if (!s_eng || !s_tl) return;
+
+    const uint32_t total   = s_tl-&gt;total_ticks;
+    const uint32_t gtick   = s_eng-&gt;global_tick;   /* read once — uint32_t is atomic */
+    const bool     playing = s_eng-&gt;playing;
+    const int32_t  active  = s_eng-&gt;active_clip;
+
+    /* Background */
+    frect(0, 0, SCREEN_W, SCREEN_H, COL_BG);
+
+    /* ── Header bar ─────────────────────────────────────────────── */
+    frect(0, HEADER_Y, SCREEN_W, HEADER_H, COL_PANEL);
+    ftext(12, 14, "ARRANGEMENT TIMELINE", COL_TEXT);
+    char bpm_str[16];
+    snprintf(bpm_str, sizeof(bpm_str), "BPM: %lu", g_bpm);
+    ftext(500, 14, bpm_str, COL_ACCENT);
+    /* Loop toggle button (drawn again in transport, but also mirrored here) */
+    frect(ZONE_LOOP.x, ZONE_LOOP.y, ZONE_LOOP.w, ZONE_LOOP.h,
+          g_loop ? COL_ACCENT : COL_BTN_IDLE);
+    BSP_LCD_SetTextColor(0, COL_TEXT);
+    BSP_LCD_DisplayStringAt(0, ZONE_LOOP.x + 16, ZONE_LOOP.y + 8,
+                            (const uint8_t *)"LOOP", LEFT_MODE);
+
+    /* ── Bar ruler ──────────────────────────────────────────────── */
+    draw_ruler(total, 480);    /* 480 ticks/beat is hardcoded in Phase 1 */
+
+    /* ── Track rows ─────────────────────────────────────────────── */
+    /* Track 1 label column */
+    frect(0, TRACK1_Y, TRACK_LABEL_W, TRACK_H, COL_PANEL);
+    ftext(6, TRACK1_Y + 38, "Tr 1", COL_TEXT_DIM);
+    /* Track 1 lane background */
+    frect(TRACK_AREA_X, TRACK1_Y, TRACK_AREA_W, TRACK_H, COL_TRACK_BG);
+
+    /* Track 2 label column (empty in Phase 1) */
+    frect(0, TRACK2_Y, TRACK_LABEL_W, TRACK_H, COL_PANEL);
+    ftext(6, TRACK2_Y + 38, "Tr 2", COL_TEXT_DIM);
+    /* Track 2 lane background — greyed out */
+    frect(TRACK_AREA_X, TRACK2_Y, TRACK_AREA_W, TRACK_H, COL_BG);
+
+    /* Draw all clips (Phase 1 only draws track_index == 0) */
+    for (uint32_t i = 0; i &lt; s_tl-&gt;clip_count; i++) {
+        if (s_tl-&gt;clips[i].track_index == 0) {
+            draw_clip(i, TRACK1_Y, total, active);
+        }
+    }
+
+    /* ── Playhead on top of clips ───────────────────────────────── */
+    if (playing || gtick &gt; 0) {
+        draw_playhead(gtick, total);
+    }
+
+    /* ── Transport bar ──────────────────────────────────────────── */
+    draw_transport(playing);
+
+    /* Commit to display */
+    BSP_LCD_Refresh(0);
+}
+
+
+/* ── Process a touch sample ─────────────────────────────────────────────── *
+ *
+ * Called from UITask after BSP_TS_GetState returns TouchDetected = 1.
+ * Maps the touch coordinate to a UI zone and triggers the corresponding action.
+ *
+ * Touch on the TRACK area (track lane) is stored for Phase 3 seek — ignored now.
+ */
+void timeline_ui_process_touch(uint16_t tx, uint16_t ty)
+{
+    if (!s_eng) return;
+
+    if (hit(&ZONE_STOP, tx, ty)) {
+        timeline_engine_stop(s_eng);
+        return;
+    }
+
+    if (hit(&ZONE_PLAY, tx, ty)) {
+        if (s_eng-&gt;playing) {
+            /* Phase 1: PLAY/PAUSE not yet distinguished — PLAY acts as toggle */
+            timeline_engine_stop(s_eng);
+        } else {
+            timeline_engine_play(s_eng);
+        }
+        return;
+    }
+
+    if (hit(&ZONE_LOOP, tx, ty)) {
+        g_loop = !g_loop;
+        s_eng-&gt;loop = g_loop;
+        return;
+    }
+
+    /* Volume slider */
+    if (hit(&ZONE_VOL, tx, ty)) {
+        uint32_t new_vol = (uint32_t)(tx - ZONE_VOL.x) * 255 / ZONE_VOL.w;
+        g_volume = (uint8_t)(new_vol &gt; 255 ? 255 : new_vol);
+        CS42L51_SetVolume(g_volume);
+    }
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 6 — Phase 1 Integration
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="phase1-main">6. Phase 1 — Integration &amp; FreeRTOS Tasks</h2>
+
+    <span class="phase-tag p1">Phase 1 — Bare-Bones</span>
+
+    <p>
+      The Phase 1 firmware has three FreeRTOS tasks. <code>SequencerTask</code>
+      drives the timeline engine tick-by-tick. <code>UITask</code> redraws
+      the display and processes touch. <code>AudioTask</code> is unchanged
+      from the N6570-DK MIDI player page — it feeds audio samples to the
+      CS42L51 codec via SAI1.
+    </p>
+
+    <table class="ref">
+      <tr><th>Task</th><th>Stack</th><th>Priority</th><th>What It Does</th></tr>
+      <tr><td><code>AudioTask</code></td><td>2048 words</td><td>osPriorityRealtime (7)</td><td>Refills SAI1 DMA buffer — identical to N6570-DK MIDI player</td></tr>
+      <tr><td><code>SequencerTask</code></td><td>1024 words</td><td>osPriorityHigh (6)</td><td>Waits on TIM6 notification; calls <code>timeline_engine_tick()</code></td></tr>
+      <tr><td><code>UITask</code></td><td>4096 words</td><td>osPriorityLow (2)</td><td>Redraws display at 20 Hz; polls touch and calls <code>timeline_ui_process_touch()</code></td></tr>
+    </table>
+
+<pre><code class="language-c">/*
+ * main.c  (Phase 1 integration excerpt)
+ *
+ * Shows how the three tasks are created and how SequencerTask
+ * drives the timeline engine from TIM6 interrupts.
+ */
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "timeline.h"
+#include "timeline_ui.h"
+#include "cs42l51_init.h"
+
+extern Timeline       g_timeline;       /* defined in song_data.c          */
+static TimelineEngine g_engine;         /* runtime state                   */
+static TaskHandle_t   g_seq_task;       /* handle used by TIM6 ISR         */
+
+/* ── TIM6 interrupt handler ──────────────────────────────────────────────── *
+ *
+ * TIM6 ARR is set to (tempo_us / ticks_per_beat - 1) by SequencerTask
+ * each time the tempo changes.  With 480 ticks/beat at 120 BPM:
+ *   µs/tick = 500000/480 ≈ 1041 µs → ARR = 1040.
+ *
+ * The interrupt simply unblocks SequencerTask via a direct-to-task notification.
+ * SequencerTask calls timeline_engine_tick(), keeping the ISR minimal.
+ */
+void TIM6_DAC_IRQHandler(void)
+{
+    if (__HAL_TIM_GET_FLAG(&htim6, TIM_FLAG_UPDATE)) {
+        __HAL_TIM_CLEAR_FLAG(&htim6, TIM_FLAG_UPDATE);
+        BaseType_t woken = pdFALSE;
+        vTaskNotifyGiveFromISR(g_seq_task, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+/* ── SequencerTask ───────────────────────────────────────────────────────── */
+static void SequencerTask(void *arg)
+{
+    (void)arg;
+    g_seq_task = xTaskGetCurrentTaskHandle();
+
+    /* Initialise engine with our timeline */
+    timeline_engine_init(&g_engine, &g_timeline);
+
+    /* Start TIM6 in interrupt mode (prescaler 799 = 1 µs/tick) */
+    HAL_TIM_Base_Start_IT(&htim6);
+
+    for (;;) {
+        /* Wait for TIM6 notification — one per MIDI tick */
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        timeline_engine_tick(&g_engine);
+    }
+}
+
+/* ── UITask ──────────────────────────────────────────────────────────────── */
+static void UITask(void *arg)
+{
+    (void)arg;
+
+    /* Hardware init — must happen in a task, not before the scheduler */
+    BSP_LCD_Init(0, LCD_ORIENTATION_LANDSCAPE);
+    BSP_LCD_SetActiveLayer(0, 0);
+    BSP_TS_Init(800, 480);
+    CS42L51_Init();
+
+    /* Bind engine and timeline to the UI module */
+    timeline_ui_bind(&g_engine, &g_timeline);
+
+    TS_State_t ts;
+    static bool last_touch = false;
+
+    for (;;) {
+        /* Redraw at 20 Hz */
+        timeline_ui_draw();
+
+        /* Poll touch controller */
+        BSP_TS_GetState(0, &ts);
+        if (ts.TouchDetected &amp;&amp; !last_touch) {
+            /* Edge-trigger: only process the first sample of a touch */
+            timeline_ui_process_touch(ts.TouchX[0], ts.TouchY[0]);
+        }
+        last_touch = (bool)ts.TouchDetected;
+
+        vTaskDelay(pdMS_TO_TICKS(50));   /* 50 ms = 20 Hz */
+    }
+}
+
+/* ── Main ─────────────────────────────────────────────────────────────────── */
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();     /* generated by CubeMX */
+    MX_GPIO_Init();
+    MX_DMA_Init();
+    MX_SAI1_Init();
+    MX_TIM6_Init();
+    MX_I2C2_Init();
+    MX_LTDC_Init();
+    MX_SDMMC2_Init();
+
+    /* Create tasks */
+    xTaskCreate(AudioTask,     "Audio",  2048, NULL, 7, NULL);
+    xTaskCreate(SequencerTask, "Seq",    1024, NULL, 6, &g_seq_task);
+    xTaskCreate(UITask,        "UI",     4096, NULL, 2, NULL);
+
+    vTaskStartScheduler();
+    for (;;) {}   /* never reached */
+}
+</code></pre>
+
+    <div class="good">
+      <strong>What you have at the end of Phase 1</strong>
+      A working bare-bones arrangement timeline: two MIDI clips on a single
+      track, played in sequence against a global tick clock. The 5" display
+      shows the clip blocks and a moving playhead. Touching PLAY starts
+      playback; touching STOP rewinds to tick 0. The volume slider controls
+      the CS42L51 headphone output in real time.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 7 — Phase 2: Multi-Track
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="phase2">7. Phase 2 — Multi-Track Support</h2>
+
+    <span class="phase-tag p2">Phase 2 Enhancement</span>
+
+    <p>
+      Phase 1's engine only tracks one <code>active_clip</code> at a time.
+      To support multiple simultaneous clips — one per track — the engine
+      needs one playback slot per track. The data structures barely change;
+      the engine's inner state array is the main addition.
+    </p>
+
+    <h3>What changes from Phase 1</h3>
+
+    <table class="ref">
+      <tr><th>Component</th><th>Phase 1</th><th>Phase 2 change</th></tr>
+      <tr><td><code>TimelineClip.track_index</code></td><td>Present but unused</td><td>Engine routes each clip to the correct per-track slot</td></tr>
+      <tr><td><code>TimelineEngine</code></td><td>One <code>active_clip</code>, one <code>event_idx</code>, one <code>ticks_to_next</code></td><td>Arrays of length <code>TIMELINE_MAX_TRACKS</code> — one slot per track</td></tr>
+      <tr><td><code>timeline_engine_tick()</code></td><td>Overwrites single active_clip</td><td>Dispatches each clip to its track slot; dispatches all active tracks every tick</td></tr>
+      <tr><td>LCD: <code>draw_clip()</code></td><td>Only draws <code>track_index == 0</code></td><td>Draws clips on their respective track rows</td></tr>
+      <tr><td>LCD: track row geometry</td><td>Track 2 row drawn but empty</td><td>Track 2 row shows clips from <code>track_index == 1</code></td></tr>
+    </table>
+
+<pre><code class="language-c">/*
+ * timeline.h  (Phase 2 additions — replace the single-slot fields)
+ *
+ * In the TimelineEngine struct, replace:
+ *   int32_t  active_clip;
+ *   uint32_t event_idx;
+ *   uint32_t ticks_to_next;
+ *
+ * With:
+ */
+
+#define TIMELINE_MAX_TRACKS  4
+
+typedef struct {
+    int32_t  active_clip;    /* index in timeline->clips[], or -1           */
+    uint32_t event_idx;      /* next event to fire in that clip's song       */
+    uint32_t ticks_to_next;  /* ticks until events[event_idx] fires          */
+} TrackSlot;
+
+/* Updated TimelineEngine (Phase 2) */
+typedef struct {
+    Timeline  *timeline;
+    uint32_t   global_tick;
+    uint32_t   next_clip_idx;   /* still a single sorted-scan pointer       */
+    TrackSlot  tracks[TIMELINE_MAX_TRACKS];   /* replaces the single slots   */
+    bool       playing;
+    bool       loop;
+} TimelineEngine;   /* re-typedef replaces the Phase 1 version */
+</code></pre>
+
+<pre><code class="language-c">/*
+ * timeline.c  (Phase 2 engine tick — key differences highlighted)
+ *
+ * The clip activation block now routes each clip to the correct track slot
+ * using clip->track_index.  The event-dispatch loop runs over all tracks.
+ */
+
+void timeline_engine_tick(TimelineEngine *eng)
+{
+    if (!eng-&gt;playing) return;
+    eng-&gt;global_tick++;
+
+    /* ── Activate clips ─────────────────────────────────────────── */
+    while (eng-&gt;next_clip_idx &lt; eng-&gt;timeline-&gt;clip_count) {
+        TimelineClip *nc = &eng-&gt;timeline-&gt;clips[eng-&gt;next_clip_idx];
+        if (eng-&gt;global_tick &lt; nc-&gt;start_tick) break;
+
+        uint8_t   t    = nc-&gt;track_index;   /* which track slot to use     */
+        TrackSlot *slot = &eng-&gt;tracks[t];
+
+        slot-&gt;active_clip   = (int32_t)eng-&gt;next_clip_idx;
+        slot-&gt;event_idx     = 0;
+        slot-&gt;ticks_to_next = (nc-&gt;song-&gt;num_events &gt; 0)
+            ? vlq_decode(nc-&gt;song-&gt;events[0].delta_vlq,
+                         nc-&gt;song-&gt;events[0].vlq_len)
+            : 0;
+        eng-&gt;next_clip_idx++;
+    }
+
+    /* ── Advance every track slot ───────────────────────────────── */
+    for (uint8_t t = 0; t &lt; TIMELINE_MAX_TRACKS; t++) {
+        TrackSlot *slot = &eng-&gt;tracks[t];
+        if (slot-&gt;active_clip &lt; 0) continue;
+
+        if (slot-&gt;ticks_to_next &gt; 0) { slot-&gt;ticks_to_next--; continue; }
+
+        TimelineClip *clip = &eng-&gt;timeline-&gt;clips[slot-&gt;active_clip];
+        MidiSong     *song  = clip-&gt;song;
+
+        while (slot-&gt;event_idx &lt; song-&gt;num_events) {
+            MidiEvent *ev = &song-&gt;events[slot-&gt;event_idx];
+            send_midi(ev-&gt;status, ev-&gt;note, ev-&gt;velocity);
+            slot-&gt;event_idx++;
+
+            if (slot-&gt;event_idx &gt;= song-&gt;num_events) {
+                slot-&gt;active_clip = -1; break;
+            }
+            slot-&gt;ticks_to_next = vlq_decode(
+                song-&gt;events[slot-&gt;event_idx].delta_vlq,
+                song-&gt;events[slot-&gt;event_idx].vlq_len);
+            if (slot-&gt;ticks_to_next &gt; 0) break;
+        }
+    }
+
+    /* Loop-back */
+    if (eng-&gt;loop &amp;&amp; eng-&gt;global_tick &gt;= eng-&gt;timeline-&gt;total_ticks) {
+        eng-&gt;global_tick   = 0;
+        eng-&gt;next_clip_idx = 0;
+        for (uint8_t t = 0; t &lt; TIMELINE_MAX_TRACKS; t++) {
+            eng-&gt;tracks[t].active_clip = -1;
+        }
+    }
+}
+</code></pre>
+
+    <h3>Phase 2 LCD change — draw clips on their own track rows</h3>
+
+<pre><code class="language-c">/*
+ * In timeline_ui_draw(), replace the single clip loop with:
+ */
+static const uint16_t track_y_table[TIMELINE_MAX_TRACKS] = {
+    TRACK1_Y, TRACK2_Y,
+    /* Add TRACK3_Y, TRACK4_Y as you add rows to the screen layout */
+};
+
+for (uint32_t i = 0; i &lt; s_tl-&gt;clip_count; i++) {
+    uint8_t  t  = s_tl-&gt;clips[i].track_index;
+    int32_t  ac = (t &lt; TIMELINE_MAX_TRACKS)
+                  ? s_eng-&gt;tracks[t].active_clip : -1;
+    if (t &lt; TIMELINE_MAX_TRACKS) {
+        draw_clip(i, track_y_table[t], s_tl-&gt;total_ticks, ac);
+    }
+}
+</code></pre>
+
+    <div class="good">
+      <strong>What you have at the end of Phase 2</strong>
+      Two (or more) independent tracks play simultaneously. A clip on Track 1
+      and a clip on Track 2 can overlap in time — their MIDI events are
+      dispatched independently each tick from their respective track slots.
+      The LCD shows each track as a separate horizontal lane.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 8 — Phase 3: Transport Controls
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="phase3">8. Phase 3 — Transport Controls: Pause &amp; Seek</h2>
+
+    <span class="phase-tag p3">Phase 3 Enhancement</span>
+
+    <p>
+      Phase 1 has only Play and Stop. Phase 3 adds <strong>Pause</strong>
+      (freeze the playhead without rewinding) and <strong>Seek</strong>
+      (touch anywhere on the track lane to jump the playhead to that tick).
+    </p>
+
+    <h3>Pause</h3>
+
+    <p>
+      Pause is already almost free: <code>eng->playing = false</code> stops
+      <code>timeline_engine_tick()</code> from doing anything, and the playhead
+      stays at its current <code>global_tick</code>. Resume is
+      <code>eng->playing = true</code>. The only subtlety is
+      <code>ticks_to_next</code>: it is the countdown to the next event, and it
+      is still valid when you resume — no reset needed.
+    </p>
+
+<pre><code class="language-c">/* Phase 3 additions to timeline.h */
+typedef enum {
+    TRANSPORT_STOPPED,   /* global_tick = 0, engine reset         */
+    TRANSPORT_PLAYING,   /* engine ticking, clips firing          */
+    TRANSPORT_PAUSED,    /* ticking frozen; global_tick preserved */
+} TransportState;
+
+void timeline_engine_pause(TimelineEngine *eng);
+void timeline_engine_seek(TimelineEngine *eng, uint32_t target_tick);
+</code></pre>
+
+<pre><code class="language-c">/* timeline.c — Phase 3 additions */
+
+void timeline_engine_pause(TimelineEngine *eng)
+{
+    eng-&gt;playing = false;
+    /* All-Notes-Off on all channels to silence any held notes */
+    for (uint8_t ch = 0; ch &lt; 16; ch++) {
+        send_midi(0xB0 | ch, 0x7B, 0x00);   /* CC 123 = All Notes Off */
+    }
+}
+
+/*
+ * ── timeline_engine_seek ─────────────────────────────────────────────────── *
+ *
+ * Jump the playhead to a specific tick position.  This is more involved than
+ * pause because all per-track state must be rebuilt from scratch:
+ *
+ *  1. Set global_tick to target_tick.
+ *  2. Reset all track slots.
+ *  3. Scan the clip list forward to find:
+ *       - next_clip_idx: the index of the first clip that starts AFTER target_tick.
+ *       - For each track: which clip (if any) is active AT target_tick
+ *         (i.e. clip.start_tick <= target_tick < clip.start_tick + clip.length_ticks).
+ *         For each such clip, scan its event list to find the event index and
+ *         ticks_to_next that would be correct at that point in the clip.
+ *
+ * Phase 3 implements a simplified version: clips that are already past
+ * their start_tick at the seek point are skipped entirely (not mid-clip-seeked).
+ * This means seeking into the middle of a clip starts it from the beginning.
+ * True mid-clip seek requires pre-computing absolute tick positions for all
+ * events — a Phase 4+ enhancement.
+ */
+void timeline_engine_seek(TimelineEngine *eng, uint32_t target_tick)
+{
+    /* Silence all notes first */
+    for (uint8_t ch = 0; ch &lt; 16; ch++) {
+        send_midi(0xB0 | ch, 0x7B, 0x00);
+    }
+
+    eng-&gt;global_tick = target_tick;
+
+    /* Reset track slots */
+    for (uint8_t t = 0; t &lt; TIMELINE_MAX_TRACKS; t++) {
+        eng-&gt;tracks[t].active_clip   = -1;
+        eng-&gt;tracks[t].event_idx     = 0;
+        eng-&gt;tracks[t].ticks_to_next = 0;
+    }
+
+    /* Advance next_clip_idx to the first clip that has NOT yet started */
+    eng-&gt;next_clip_idx = 0;
+    for (uint32_t i = 0; i &lt; eng-&gt;timeline-&gt;clip_count; i++) {
+        if (eng-&gt;timeline-&gt;clips[i].start_tick &lt;= target_tick) {
+            eng-&gt;next_clip_idx = i + 1;
+        } else {
+            break;
+        }
+    }
+}
+</code></pre>
+
+    <h3>Touch-to-Seek on the Track Lane</h3>
+
+    <p>
+      When the user touches inside a track row, convert the touch x coordinate
+      back to a tick, then call <code>timeline_engine_seek()</code>. Add this
+      to <code>timeline_ui_process_touch()</code>:
+    </p>
+
+<pre><code class="language-c">/* In timeline_ui_process_touch() — add after the LOOP hit-test */
+
+/* Touch inside either track lane → seek to that tick position */
+static const Zone ZONE_TRACK_LANE = { TRACK_AREA_X, TRACK1_Y,
+                                      TRACK_AREA_W, TRACK2_Y + TRACK_H - TRACK1_Y };
+if (hit(&ZONE_TRACK_LANE, tx, ty)) {
+    /* Convert pixel x → tick */
+    uint32_t seek_tick = (uint32_t)((uint64_t)(tx - TRACK_AREA_X)
+                                    * s_tl-&gt;total_ticks / TRACK_AREA_W);
+    timeline_engine_seek(s_eng, seek_tick);
+}
+</code></pre>
+
+    <h3>VSYNC-Aligned Redraw (Tearing Fix)</h3>
+
+    <p>
+      Enable the LTDC line interrupt to fire at the last visible scanline
+      (line 479). In the ISR, post a notification to UITask. UITask then
+      starts its redraw only after receiving this notification, ensuring the
+      CPU never writes to the framebuffer while LTDC is scanning through it.
+    </p>
+
+<pre><code class="language-c">/*
+ * Enable LTDC line interrupt at line 479 (last visible line).
+ * Add this to MX_LTDC_Init() or call after LTDC init.
+ */
+HAL_LTDC_ProgramLineEvent(&hltdc, 479);
+__HAL_LTDC_ENABLE_IT(&hltdc, LTDC_IT_LI);
+
+/*
+ * LTDC ISR — fires when scanline 479 is reached.
+ * Unblocks UITask so it starts drawing from the top while LTDC
+ * is in the vertical blanking period (invisible region).
+ */
+void LTDC_IRQHandler(void)
+{
+    if (__HAL_LTDC_GET_FLAG(&hltdc, LTDC_FLAG_LI)) {
+        __HAL_LTDC_CLEAR_FLAG(&hltdc, LTDC_FLAG_LI);
+        HAL_LTDC_ProgramLineEvent(&hltdc, 479);   /* re-arm for next frame */
+        BaseType_t woken = pdFALSE;
+        vTaskNotifyGiveFromISR(g_ui_task, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+/*
+ * UITask — Phase 3 main loop.
+ * Block on the VSYNC notification instead of a fixed vTaskDelay.
+ */
+for (;;) {
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));  /* timeout = fallback */
+    timeline_ui_draw();
+
+    BSP_TS_GetState(0, &ts);
+    if (ts.TouchDetected &amp;&amp; !last_touch) {
+        timeline_ui_process_touch(ts.TouchX[0], ts.TouchY[0]);
+    }
+    last_touch = (bool)ts.TouchDetected;
+}
+</code></pre>
+
+    <div class="good">
+      <strong>What you have at the end of Phase 3</strong>
+      Full transport: Play, Pause (playhead freezes), Stop (rewind), and
+      touch-to-seek anywhere on the track lanes. Tearing is eliminated by
+      VSYNC-aligned drawing. The playhead moves smoothly at up to 60 fps.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 9 — Phase 4: Tempo Map
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="phase4">9. Phase 4 — Tempo Map</h2>
+
+    <span class="phase-tag p4">Phase 4 Enhancement</span>
+
+    <p>
+      Every clip so far uses a fixed tempo (120 BPM = 500 000 µs/beat).
+      A <strong>tempo map</strong> is a sorted list of tick positions at which
+      the BPM changes. The engine updates TIM6's ARR register at each tempo
+      boundary so the tick interval stays accurate.
+    </p>
+
+<pre><code class="language-c">/*
+ * Add to timeline.h
+ *
+ * TempoEvent — a BPM change at a specific global tick.
+ * The tempo map must be sorted by tick.
+ */
+#define TIMELINE_MAX_TEMPO_EVENTS  32
+
+typedef struct {
+    uint32_t tick;       /* global tick at which this tempo takes effect    */
+    uint32_t tempo_us;   /* new tempo in microseconds per beat              */
+} TempoEvent;
+
+typedef struct {
+    TempoEvent events[TIMELINE_MAX_TEMPO_EVENTS];
+    uint32_t   count;
+} TempoMap;
+
+/* Add to Timeline struct: */
+TempoMap tempo_map;
+</code></pre>
+
+<pre><code class="language-c">/*
+ * timeline.c — tempo map handling in timeline_engine_tick()
+ *
+ * After incrementing global_tick, check whether the next tempo change
+ * has arrived.  If so, update TIM6 ARR to the new µs/tick interval.
+ *
+ * The tempo_idx field is added to TimelineEngine:
+ *   uint32_t tempo_idx;   // index of next TempoEvent to apply
+ */
+
+/* In timeline_engine_tick(), before the clip activation loop: */
+
+/* ── Tempo map ────────────────────────────────────────────────── */
+TempoMap *tm = &eng-&gt;timeline-&gt;tempo_map;
+while (eng-&gt;tempo_idx &lt; tm-&gt;count) {
+    TempoEvent *te = &tm-&gt;events[eng-&gt;tempo_idx];
+    if (eng-&gt;global_tick &lt; te-&gt;tick) break;
+
+    /*
+     * Apply the new tempo.  TIM6 prescaler = 799 (1 µs per tick count).
+     * ARR = (tempo_us / ticks_per_beat) - 1.
+     * ticks_per_beat is taken from the first clip's song for Phase 4.
+     * A more complete implementation stores ticks_per_beat in Timeline.
+     */
+    uint32_t ticks_per_beat = 480;   /* hardcoded for Phase 4 */
+    uint32_t arr = (te-&gt;tempo_us / ticks_per_beat) - 1;
+    __HAL_TIM_SET_AUTORELOAD(&htim6, arr);
+    __HAL_TIM_SET_COUNTER(&htim6, 0);  /* restart counter from new ARR */
+
+    eng-&gt;tempo_idx++;
+}
+</code></pre>
+
+    <div class="note">
+      <strong>Tempo map and standard MIDI files</strong>
+      When you add a standard MIDI file parser (a planned future page), the
+      parser reads Set Tempo (0xFF 0x51) meta-events from the MIDI file and
+      populates the TempoMap automatically. Each tempo change event in the file
+      becomes one TempoEvent in the map, with its tick position calculated from
+      the VLQ delta times that precede it.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 10 — Future: Audio Clips
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="future-audio">10. Future — Audio Clips</h2>
+
+    <span class="phase-tag future">Future</span>
+
+    <p>
+      An audio clip is a block of PCM samples (e.g. a WAV file on the SD card)
+      that starts playing when the playhead reaches its <code>start_tick</code>,
+      just like a MIDI clip. The timeline engine does not need to change — it
+      still activates clips when their start tick arrives. What changes is
+      the <em>per-clip payload</em> and how the audio output system handles it.
+    </p>
+
+    <table class="ref">
+      <tr><th>Aspect</th><th>MIDI Clip</th><th>Audio Clip (future)</th></tr>
+      <tr><td>Payload type</td><td><code>MidiSong *song</code> — array of MIDI events</td><td><code>WavFile *wav</code> — SD card file handle + sample buffer</td></tr>
+      <tr><td>Playback engine</td><td>Timeline engine fires MIDI events each tick</td><td>AudioTask streams samples from SD card into the SAI DMA buffer</td></tr>
+      <tr><td>Timing accuracy</td><td>±1 tick (≈ 1 ms at 120 BPM)</td><td>Sample-accurate — audio is driven by the 48 kHz SAI clock, not TIM6</td></tr>
+      <tr><td>Pitch</td><td>Set by MIDI note number</td><td>Fixed (as recorded) unless sample-rate conversion is applied</td></tr>
+      <tr><td>Memory</td><td>Entire event array lives in RAM</td><td>Double-buffer streamed from SD card; only ~8 KB in RAM at a time</td></tr>
+      <tr><td>Mixer</td><td>All MIDI tracks sum in the synthesizer</td><td>Each audio track needs its own gain stage and summing bus</td></tr>
+    </table>
+
+    <p>
+      The key structural addition is a <strong>clip type discriminator</strong>
+      in <code>TimelineClip</code> so the engine knows whether to dispatch to
+      the MIDI event system or the audio streaming system:
+    </p>
+
+<pre><code class="language-c">/* Future addition to timeline.h */
+typedef enum {
+    CLIP_TYPE_MIDI,    /* current implementation */
+    CLIP_TYPE_AUDIO,   /* future */
+} ClipType;
+
+typedef struct {
+    uint32_t    start_tick;
+    uint32_t    length_ticks;
+    const char *name;
+    uint8_t     track_index;
+    ClipType    type;           /* NEW */
+    union {
+        MidiSong  *song;        /* CLIP_TYPE_MIDI  */
+        WavFile   *wav;         /* CLIP_TYPE_AUDIO (future struct) */
+    };
+} TimelineClip;
+
+/* In timeline_engine_tick(), the clip activation block becomes: */
+if (nc-&gt;type == CLIP_TYPE_MIDI) {
+    /* ... existing MIDI activation ... */
+} else if (nc-&gt;type == CLIP_TYPE_AUDIO) {
+    /* post a message to AudioTask to start streaming this WAV file */
+    AudioTask_StartClip(nc-&gt;wav, nc-&gt;start_tick);
+}
+</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 11 — Enhancement Roadmap
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="roadmap">11. Enhancement Roadmap</h2>
+
+    <p>
+      The table below lists every meaningful capability you can add, in the
+      order that makes sense to build them. Each row is self-contained — you
+      do not need to implement Phase 5 before Phase 6.
+    </p>
+
+    <table class="ref">
+      <tr>
+        <th style="width:8%;">Phase</th>
+        <th style="width:22%;">Feature</th>
+        <th style="width:35%;">What It Adds</th>
+        <th style="width:35%;">Key Change</th>
+      </tr>
+      <tr>
+        <td><span class="phase-tag p1" style="margin:0;">1</span></td>
+        <td>Bare-bones single track</td>
+        <td>One sorted clip list, one active slot, moving playhead, PLAY/STOP touch</td>
+        <td><code>TimelineEngine</code> struct; <code>timeline_engine_tick()</code></td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag p2" style="margin:0;">2</span></td>
+        <td>Multi-track</td>
+        <td>Independent clips on separate track lanes, play simultaneously</td>
+        <td><code>TrackSlot tracks[N]</code> replaces single active-clip fields</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag p3" style="margin:0;">3</span></td>
+        <td>Pause &amp; seek</td>
+        <td>Freeze playhead; touch track lane to jump to any position</td>
+        <td><code>timeline_engine_pause/seek()</code>; VSYNC-aligned draw</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag p4" style="margin:0;">4</span></td>
+        <td>Tempo map</td>
+        <td>BPM changes at arbitrary tick positions; TIM6 ARR updated live</td>
+        <td><code>TempoMap</code> in <code>Timeline</code>; ARR update in tick handler</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag future" style="margin:0;">5</span></td>
+        <td>Standard MIDI file parser</td>
+        <td>Load .mid files from SD card directly into <code>MidiSong</code> structs</td>
+        <td>New <code>midi_file_parser.c</code>; reads Type-0 and Type-1 SMF headers</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag future" style="margin:0;">6</span></td>
+        <td>Loop region</td>
+        <td>Bracket a sub-range of ticks; playhead loops within the bracket</td>
+        <td>Add <code>loop_start_tick</code> / <code>loop_end_tick</code> to <code>Timeline</code>; change the loop-back check</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag future" style="margin:0;">7</span></td>
+        <td>Double-buffered framebuffer</td>
+        <td>Eliminate any remaining tearing by swapping between two framebuffers</td>
+        <td>Allocate 2 × 768 KB in AXISRAM; flip <code>LTDC_Layer_CfgTypeDef.FBStartAdress</code> each VSYNC</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag future" style="margin:0;">8</span></td>
+        <td>Timeline scrolling</td>
+        <td>Pan the view left/right for long arrangements that exceed screen width</td>
+        <td>Add <code>scroll_tick_offset</code>; subtract from all <code>tick_to_x()</code> calls</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag future" style="margin:0;">9</span></td>
+        <td>Per-track mute / solo</td>
+        <td>Touch a track label to silence or isolate it</td>
+        <td><code>bool muted[TIMELINE_MAX_TRACKS]</code>; skip <code>send_midi()</code> for muted tracks</td>
+      </tr>
+      <tr>
+        <td><span class="phase-tag future" style="margin:0;">10</span></td>
+        <td>Audio clips (WAV)</td>
+        <td>Play PCM audio blocks from SD card alongside MIDI clips</td>
+        <td><code>ClipType</code> discriminator; audio streamer task; per-track mixer</td>
+      </tr>
+    </table>
+
+  </main>
+
+</body>
+</html>

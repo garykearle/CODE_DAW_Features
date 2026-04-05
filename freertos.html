@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreeRTOS on STM32 — DAW Features</title>
+
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { display: flex; min-height: 100vh; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0f0f17; color: #c8c8d8; }
+    nav.sidebar { width: 230px; min-height: 100vh; background: #16161f; border-right: 1px solid #2a2a3d; padding: 0; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    nav.sidebar .logo { padding: 24px 20px 16px; border-bottom: 1px solid #2a2a3d; }
+    nav.sidebar .logo h1 { font-size: 1rem; font-weight: 700; color: #e0e0f0; letter-spacing: .04em; text-transform: uppercase; }
+    nav.sidebar .logo span { font-size: .75rem; color: #5a5a7a; display: block; margin-top: 4px; }
+    nav.sidebar .section-label { font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: #4a4a6a; padding: 20px 20px 6px; }
+    nav.sidebar ul { list-style: none; padding: 0 8px; }
+    nav.sidebar ul li > a, nav.sidebar ul li.placeholder { display: block; padding: 9px 12px; border-radius: 6px; font-size: .875rem; text-decoration: none; color: #8888aa; transition: background .15s, color .15s; }
+    nav.sidebar ul li > a:hover { background: #1e1e2e; color: #c0c0e0; }
+    nav.sidebar ul li.active > a { background: #1e2a4a; color: #7ab3ff; }
+    nav.sidebar ul li.placeholder { color: #3a3a5a; cursor: default; font-style: italic; }
+    nav.sidebar ul li.placeholder::before { content: '○  '; font-size: .7rem; }
+    nav.sidebar ul:not(.submenu) > li > a::before { content: '●  '; font-size: .7rem; color: #5577aa; }
+    nav.sidebar ul.submenu { display: none; list-style: none; padding: 2px 0 8px 14px; margin: 0; }
+    nav.sidebar ul li.active > ul.submenu { display: block; }
+    nav.sidebar ul.submenu > li > a { display: block; padding: 5px 12px; border-radius: 4px; font-size: .78rem; text-decoration: none; color: #6677aa; transition: background .15s, color .15s; }
+    nav.sidebar ul.submenu > li > a::before { content: '—  '; font-size: .68rem; color: #3a4a6a; }
+    nav.sidebar ul.submenu > li > a:hover { background: #1a1a2a; color: #a0b8e8; }
+
+    main { flex: 1; padding: 60px 80px; max-width: 980px; }
+    .breadcrumb { font-size: .78rem; color: #4a4a6a; margin-bottom: 20px; }
+    .breadcrumb a { color: #5577aa; text-decoration: none; }
+    .breadcrumb a:hover { color: #7ab3ff; }
+    h1 { font-size: 1.9rem; font-weight: 700; color: #e0e0f4; margin-bottom: 10px; }
+    .subtitle { font-size: .95rem; color: #9898b8; margin-bottom: 40px; line-height: 1.5; }
+    h2 { font-size: 1.2rem; font-weight: 600; color: #b0c4e8; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #2a2a3d; }
+    h3 { font-size: .95rem; font-weight: 600; color: #a8b8d4; margin: 28px 0 10px; }
+    h4 { font-size: .85rem; font-weight: 600; color: #8899bb; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+    p { font-size: .9rem; line-height: 1.75; color: #c0c0d8; margin-bottom: 14px; }
+    ul.prose, ol.prose { font-size: .9rem; line-height: 1.75; color: #c0c0d8; margin: 0 0 14px 22px; }
+    ul.prose li, ol.prose li { margin-bottom: 5px; }
+    .note { background: #141a28; border-left: 3px solid #3355aa; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #b0bcd4; line-height: 1.65; }
+    .note strong { color: #7ab3ff; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .warn { background: #1e160e; border-left: 3px solid #aa6633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #c8a870; line-height: 1.65; }
+    .warn strong { color: #e8a050; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    .good { background: #0e1e14; border-left: 3px solid #336633; border-radius: 0 6px 6px 0; padding: 14px 18px; margin: 20px 0; font-size: .85rem; color: #90c890; line-height: 1.65; }
+    .good strong { color: #70e870; display: block; margin-bottom: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+    pre { margin: 20px 0 28px; border-radius: 8px; border: 1px solid #22223a; overflow-x: auto; }
+    pre code.hljs { font-family: 'JetBrains Mono','Fira Code','Cascadia Code',monospace; font-size: .82rem; line-height: 1.65; padding: 22px 24px; border-radius: 8px; background: #13131e !important; }
+    code:not(.hljs) { background: #1a1a2e; color: #a0b8e8; font-family: 'JetBrains Mono','Fira Code',monospace; font-size: .82rem; padding: 2px 6px; border-radius: 4px; }
+    table.ref { border-collapse: collapse; width: 100%; font-size: .82rem; margin: 16px 0 24px; }
+    table.ref th { background: #1a1a2e; color: #6677aa; font-weight: 600; padding: 8px 14px; border: 1px solid #2a2a3d; text-align: left; }
+    table.ref td { padding: 7px 14px; border: 1px solid #22223a; color: #b0b8cc; vertical-align: top; }
+    table.ref tr:nth-child(even) td { background: #141420; }
+    table.ref td code { font-size: .78rem; }
+    table.ref td.na { color: #3a3a5a; font-style: italic; }
+
+    .task-diagram {
+      background: #0d1117; border: 1px solid #2a2a3d; border-radius: 8px;
+      padding: 18px 22px; margin: 20px 0 28px;
+      font-family: 'JetBrains Mono','Fira Code',monospace; font-size: .78rem;
+      color: #7ab3ff; line-height: 1.8; overflow-x: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Sidebar Navigation ──────────────────────────────────────── -->
+  <nav class="sidebar">
+    <div class="logo">
+      <h1>DAW Features</h1>
+      <span>C Implementation Reference</span>
+    </div>
+
+    <div class="section-label">MIDI</div>
+    <ul>
+      <li>
+        <a href="midi-sequencer.html">MIDI Sequencer</a>
+        <ul class="submenu">
+          <li><a href="midi-sequencer.html#what-is">What Is a Sequencer?</a></li>
+          <li><a href="midi-sequencer.html#data-structures">Data Structures</a></li>
+          <li><a href="midi-sequencer.html#vlq-encoding">VLQ Encoding</a></li>
+          <li><a href="midi-sequencer.html#song-data">Song Data</a></li>
+          <li><a href="midi-sequencer.html#playback-engine">Playback Engine</a></li>
+          <li><a href="midi-sequencer.html#putting-together">Putting It Together</a></li>
+          <li><a href="midi-sequencer.html#logic-pro-model">Logic Pro: CoreAudio</a></li>
+          <li><a href="midi-sequencer.html#ableton-model">Ableton Live</a></li>
+          <li><a href="midi-sequencer.html#linux-model">Linux: ALSA &amp; JACK</a></li>
+          <li><a href="midi-sequencer.html#rtos-model">RTOS Linux</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32-midi-player.html">STM32: N657X0 Custom PCB</a>
+        <ul class="submenu">
+          <li><a href="stm32-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32-midi-player.html#design-decisions">Design Decisions</a></li>
+          <li><a href="stm32-midi-player.html#hardware">Hardware Design</a></li>
+          <li><a href="stm32-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32-midi-player.html#code-parser">MIDI File Parser</a></li>
+          <li><a href="stm32-midi-player.html#code-sequencer">Sequencer Engine</a></li>
+          <li><a href="stm32-midi-player.html#code-synth">Synthesizer</a></li>
+          <li><a href="stm32-midi-player.html#code-audio">SAI Audio Output</a></li>
+          <li><a href="stm32-midi-player.html#code-transport">Transport Controls</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="stm32n6570-dk-midi-player.html">STM32: N6570-DK Board</a>
+        <ul class="submenu">
+          <li><a href="stm32n6570-dk-midi-player.html#overview">Overview</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#external-hw">External Hardware</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-codec">CS42L51 Codec Init</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-lcd">LCD Transport UI</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-audio">Audio Output</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-shared">Shared Code</a></li>
+          <li><a href="stm32n6570-dk-midi-player.html#code-main">Integration &amp; Main</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="nucleo-h755zi-midi-player.html">STM32: NUCLEO-H755ZI</a>
+        <ul class="submenu">
+          <li><a href="nucleo-h755zi-midi-player.html#overview">Overview</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#design-decisions">Design Decisions</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#hardware-inventory">Hardware Inventory</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#pmod-wiring">I2S2 Pmod Wiring</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#uart-protocol">UART Transfer Protocol</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#state-machine">State Machine</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#cubemx">CubeMX Configuration</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-uart-rx">UART File Receiver</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-parser">MIDI Parser</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-audio">SAI Audio Output</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-statemachine">State Machine Code</a></li>
+          <li><a href="nucleo-h755zi-midi-player.html#code-main">Integration &amp; Main</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">MIDI File Parser</li>
+      <li class="placeholder">MIDI Clock Sync</li>
+    </ul>
+
+    <div class="section-label">Arrangement</div>
+    <ul>
+      <li>
+        <a href="arrangement-timeline.html">Arrangement Timeline</a>
+        <ul class="submenu">
+          <li><a href="arrangement-timeline.html#what-is">What Is a Timeline?</a></li>
+          <li><a href="arrangement-timeline.html#display-arch">Display Architecture</a></li>
+          <li><a href="arrangement-timeline.html#data-structures">Data Structures</a></li>
+          <li><a href="arrangement-timeline.html#phase1-engine">Phase 1: Engine</a></li>
+          <li><a href="arrangement-timeline.html#phase1-ui">Phase 1: LCD UI</a></li>
+          <li><a href="arrangement-timeline.html#phase1-main">Phase 1: Integration</a></li>
+          <li><a href="arrangement-timeline.html#phase2">Phase 2: Multi-Track</a></li>
+          <li><a href="arrangement-timeline.html#phase3">Phase 3: Transport</a></li>
+          <li><a href="arrangement-timeline.html#phase4">Phase 4: Tempo Map</a></li>
+          <li><a href="arrangement-timeline.html#roadmap">Roadmap</a></li>
+        </ul>
+      </li>
+    </ul>
+
+    <div class="section-label">System</div>
+    <ul>
+      <li class="active">
+        <a href="freertos.html">FreeRTOS on STM32</a>
+        <ul class="submenu">
+          <li><a href="#what-is">What Is FreeRTOS?</a></li>
+          <li><a href="#why-we-need-it">Why We Need It</a></li>
+          <li><a href="#task-architecture">Task Architecture</a></li>
+          <li><a href="#isr-to-task">ISR-to-Task Signalling</a></li>
+          <li><a href="#synchronization">Synchronization Objects</a></li>
+          <li><a href="#installation">Installation via CubeMX</a></li>
+          <li><a href="#freertosconfig">FreeRTOSConfig.h</a></li>
+          <li><a href="#memory">Memory &amp; Stack Sizing</a></li>
+          <li><a href="#xip-caveat">XIP Flash Caveat</a></li>
+          <li><a href="#resources">Further Study</a></li>
+        </ul>
+      </li>
+      <li class="placeholder">DMA &amp; Double-Buffering</li>
+      <li class="placeholder">Clock Tree &amp; Power</li>
+    </ul>
+
+    <div class="section-label">Audio Engine</div>
+    <ul>
+      <li class="placeholder">Audio Buffer Management</li>
+      <li class="placeholder">Sample Rate Conversion</li>
+      <li class="placeholder">Plugin Host (VST/AU)</li>
+    </ul>
+
+    <div class="section-label">Mixer</div>
+    <ul>
+      <li class="placeholder">Channel Strip</li>
+      <li class="placeholder">Signal Routing</li>
+      <li class="placeholder">Automation Lanes</li>
+    </ul>
+
+    <div class="section-label">Transport</div>
+    <ul>
+      <li class="placeholder">Playhead &amp; Tempo Map</li>
+      <li class="placeholder">Loop Points</li>
+    </ul>
+  </nav>
+
+  <!-- ── Main Content ────────────────────────────────────────────── -->
+  <main>
+    <div class="breadcrumb">
+      <a href="index.html">DAW Features</a> &rsaquo; System &rsaquo; FreeRTOS on STM32
+    </div>
+
+    <h1>FreeRTOS on STM32</h1>
+    <p class="subtitle">
+      A practical guide to FreeRTOS in the context of this project: what the kernel
+      actually is, why a DAW-style firmware needs it, how its tasks map onto the
+      STM32N6570-DK hardware, and how to get it running with STM32CubeMX.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 1 — What Is FreeRTOS?
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="what-is">1. What Is FreeRTOS?</h2>
+
+    <p>
+      FreeRTOS is a small, open-source <strong>real-time operating system kernel</strong>
+      written in C. It was created by Richard Barry, is now maintained by Amazon Web
+      Services under an MIT licence, and ships pre-integrated with ST's HAL ecosystem.
+      "Real-time" in this context does not mean "fast" — it means
+      <em>deterministic</em>: the kernel guarantees that a high-priority task will
+      always get the CPU within a bounded, predictable time after the event that woke
+      it, regardless of what lower-priority work is in progress.
+    </p>
+
+    <p>
+      FreeRTOS runs on the bare metal of a microcontroller — there is no Linux or
+      Windows underneath it. It provides exactly the primitives a complex embedded
+      firmware needs:
+    </p>
+
+    <ul class="prose">
+      <li><strong>Tasks</strong> — independent threads, each with its own stack, that
+          run concurrently under a preemptive priority scheduler.</li>
+      <li><strong>Queues</strong> — typed FIFO pipes for passing data safely between
+          tasks or from an ISR to a task.</li>
+      <li><strong>Semaphores &amp; Mutexes</strong> — synchronization objects for
+          protecting shared resources and signalling events.</li>
+      <li><strong>Event Groups</strong> — compact bitfields for broadcasting multiple
+          boolean flags to one or more waiting tasks simultaneously.</li>
+      <li><strong>Task Notifications</strong> — a lightweight, zero-copy alternative
+          to a semaphore when one ISR needs to wake exactly one task.</li>
+      <li><strong>Software Timers</strong> — periodic or one-shot callbacks that fire
+          from a dedicated timer-service task, not from an ISR.</li>
+      <li><strong>Heap allocators</strong> — five pluggable allocators (heap_1 through
+          heap_5) ranging from "no free at all" to a full best-fit allocator with
+          coalescing.</li>
+    </ul>
+
+    <p>
+      The entire kernel is a handful of C source files — <code>tasks.c</code>,
+      <code>queue.c</code>, <code>timers.c</code>, <code>list.c</code>,
+      <code>event_groups.c</code>, and a small port layer for your CPU
+      (<code>port.c</code> + <code>portmacro.h</code>). Compiled for Cortex-M55 at
+      -O2 it occupies roughly 8–12 KB of flash and a few hundred bytes of RAM for
+      the kernel itself — easily dwarfed by a single application task's stack.
+    </p>
+
+    <h3>The Scheduler in One Paragraph</h3>
+    <p>
+      FreeRTOS uses a <strong>preemptive, fixed-priority round-robin</strong> scheduler.
+      Every task is assigned a numeric priority (0 = lowest, <code>configMAX_PRIORITIES-1</code>
+      = highest). At any moment the scheduler runs the highest-priority task that is
+      in the <em>Ready</em> state. If a higher-priority task becomes Ready — because
+      an ISR posted a notification to it, for example — the scheduler immediately
+      context-switches away from the current task, even mid-instruction-stream, by
+      triggering a PendSV exception. Tasks at the same priority share CPU in a
+      time-sliced round-robin with a configurable tick period (typically 1 ms).
+      A task voluntarily relinquishes the CPU by blocking on a queue receive, a
+      semaphore take, <code>vTaskDelay()</code>, or any other blocking API — at which
+      point it moves to the <em>Blocked</em> state and consumes zero CPU.
+    </p>
+
+    <div class="note">
+      <strong>FreeRTOS vs bare-metal superloop</strong>
+      A bare-metal superloop calls each subsystem in a fixed sequence: poll UART,
+      update MIDI, render audio, update display, repeat. If any one step takes too
+      long, every subsequent step is delayed. FreeRTOS inverts this: each subsystem
+      blocks until it has real work to do, and the scheduler preempts lower-priority
+      work the instant a critical event arrives. The end result is lower latency for
+      the things that matter and zero wasted CPU on things that can wait.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 2 — Why We Need It
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="why-we-need-it">2. Why We Need It For This Project</h2>
+
+    <p>
+      A DAW firmware is not one thing — it is four or five largely independent
+      concerns that must run <em>concurrently</em> without interfering with one
+      another's timing:
+    </p>
+
+    <table class="ref">
+      <tr>
+        <th>Concern</th>
+        <th>Timing requirement</th>
+        <th>Consequences of a late deadline</th>
+      </tr>
+      <tr>
+        <td><strong>MIDI tick clock</strong> (TIM6 ISR &rarr; sequencer)</td>
+        <td>Exact tempo — 120 BPM = one tick every 500 &micro;s at 480 PPQN</td>
+        <td>Notes play at the wrong time; tempo drifts audibly</td>
+      </tr>
+      <tr>
+        <td><strong>Audio DMA refill</strong> (SAI double-buffer)</td>
+        <td>Must refill each 512-sample half-buffer before DMA pointer wraps</td>
+        <td>DMA re-plays stale samples — audible click or silence</td>
+      </tr>
+      <tr>
+        <td><strong>SD card file I/O</strong> (FATFS + SDMMC DMA)</td>
+        <td>Bursty; a single 512-byte sector read can take 0.5–5 ms</td>
+        <td>Acceptable latency for loading, not for real-time delivery</td>
+      </tr>
+      <tr>
+        <td><strong>LCD redraw</strong> (LTDC / BSP draw calls)</td>
+        <td>~20 Hz (50 ms per frame) for the timeline UI</td>
+        <td>Sluggish UI — noticeable but not catastrophic</td>
+      </tr>
+      <tr>
+        <td><strong>Touch input polling</strong> (I2C EXTI &rarr; BSP)</td>
+        <td>~10–20 ms response feels instantaneous to a human finger</td>
+        <td>Laggy or dropped taps</td>
+      </tr>
+    </table>
+
+    <p>
+      Now consider what happens if you try to handle all of this in a superloop.
+      An SD card read to load the next chunk of a MIDI file blocks the CPU for up
+      to 5 ms. During those 5 ms, TIM6 can fire ten MIDI tick interrupts — each
+      interrupt returns to the ISR handler, which posts to a flag — but the
+      sequencer code running in the main loop never runs. When the SD read finally
+      finishes, the sequencer wakes up and processes ten ticks at once. Those notes
+      all fire simultaneously as a burst. The result is a tempo glitch every time
+      the firmware touches the SD card.
+    </p>
+
+    <p>
+      FreeRTOS solves this cleanly. The SD card operation runs in its own low-priority
+      task. The sequencer runs in a high-priority task that blocks on a task
+      notification from TIM6. When TIM6 fires, the ISR wakes the SequencerTask
+      — which immediately preempts the SD I/O task — processes exactly one tick, then
+      blocks again. The SD task resumes where it left off. Neither subsystem ever
+      sees the other's latency.
+    </p>
+
+    <div class="good">
+      <strong>The core insight</strong>
+      FreeRTOS lets you assign CPU priority to match the real-world urgency of each
+      concern. Audio and MIDI timing get the CPU first — always. The LCD and SD card
+      get whatever is left over. Without an RTOS this priority inversion is impossible
+      to express in code.
+    </div>
+
+    <h3>Why Not Linux or macOS?</h3>
+    <p>
+      A general-purpose OS kernel like Linux schedules threads in the millisecond
+      range and can defer a thread by tens of milliseconds to handle kernel housekeeping.
+      Even with <code>SCHED_FIFO</code> and <code>PREEMPT_RT</code> patches, jitter
+      below ~50 &micro;s is difficult to guarantee system-wide. More practically, Linux
+      requires far more than the 4.2 MB SRAM and the external NOR flash available on
+      our STM32N657X0H3Q. FreeRTOS runs in the same address space as application code,
+      has no MMU requirement, and its worst-case interrupt latency on a Cortex-M55 is
+      measured in tens of CPU cycles — not milliseconds.
+    </p>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 3 — Task Architecture on the N6570-DK
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="task-architecture">3. Task Architecture on the STM32N6570-DK</h2>
+
+    <p>
+      The following diagram shows the four application tasks, the hardware interrupt
+      sources that drive them, and the FreeRTOS primitives that connect ISRs to tasks.
+      Priorities run from highest (top) to lowest (bottom).
+    </p>
+
+    <div class="task-diagram">PRIORITY HIGH ──────────────────────────────────────────────────────────────
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │  SequencerTask                            osPriorityHigh (6)          │
+  │  Stack: 512 words (~2 KB)                                             │
+  │                                                                       │
+  │  Blocks on:  ulTaskNotifyTake()                                       │
+  │  Woken by:   TIM6 period-elapsed ISR → vTaskNotifyGiveFromISR()       │
+  │                                                                       │
+  │  Each notification = one MIDI tick.                                   │
+  │  Calls timeline_engine_tick() → dispatches note-on/off events         │
+  │  → synth_note_on() / synth_note_off()                                 │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │  AudioTask                                osPriorityHigh (6)          │
+  │  Stack: 1024 words (~4 KB)                                            │
+  │                                                                       │
+  │  Blocks on:  ulTaskNotifyTake()                                       │
+  │  Woken by:   SAI DMA half-complete / transfer-complete callbacks      │
+  │              → vTaskNotifyGiveFromISR()                               │
+  │                                                                       │
+  │  Renders next 512 samples via synth_render_block() into the           │
+  │  inactive half of the double-buffer, then blocks again.               │
+  └───────────────────────────────────────────────────────────────────────┘
+
+PRIORITY NORMAL ─────────────────────────────────────────────────────────────
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │  UITask                                   osPriorityNormal (4)        │
+  │  Stack: 1024 words (~4 KB)                                            │
+  │                                                                       │
+  │  Runs at ~20 Hz:  vTaskDelay(pdMS_TO_TICKS(50))                       │
+  │  Optionally blocks on VSYNC notification for tear-free drawing        │
+  │                                                                       │
+  │  Reads global_tick (uint32_t, atomic on Cortex-M55) for playhead      │
+  │  Polls touch via BSP_TS_GetState()                                    │
+  │  Acquires playhead_mutex in Phase 3 for seek writes                   │
+  │  Draws clip blocks, playhead line, transport buttons via BSP          │
+  └───────────────────────────────────────────────────────────────────────┘
+
+PRIORITY BELOW NORMAL ───────────────────────────────────────────────────────
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │  FileTask                                 osPriorityBelowNormal (3)   │
+  │  Stack: 2048 words (~8 KB)                                            │
+  │                                                                       │
+  │  Runs once at startup (or on request):                                │
+  │  f_mount → f_open → f_read (FATFS + SDMMC2 DMA) → midi_parse()        │
+  │  Posts a semaphore to SequencerTask when file is loaded and parsed    │
+  │  Deletes itself (vTaskDelete(NULL)) after first file load, or         │
+  │  blocks on a queue waiting for "load next file" commands              │
+  └───────────────────────────────────────────────────────────────────────┘
+
+IDLE TASK (FreeRTOS built-in) ───────────────────────────────────────────────
+  Runs when all tasks are blocked.
+  Optional: vApplicationIdleHook() → PWR_EnterSLEEPMode() to save power.</div>
+
+    <div class="note">
+      <strong>SequencerTask and AudioTask at the same priority</strong>
+      Both are marked <code>osPriorityHigh</code> because both have hard deadlines.
+      They never contend for the CPU simultaneously — SequencerTask runs for a few
+      microseconds per tick, AudioTask runs for the duration of one synthesis block.
+      If they did collide, the round-robin scheduler would share the CPU between them
+      at the 1 ms tick granularity, which is acceptable for this workload.
+      In a stricter design AudioTask would be given one priority level higher to
+      guarantee the audio buffer is always refilled first.
+    </div>
+
+    <h3>Task Creation in Code</h3>
+    <p>
+      Using the CMSIS-RTOS v2 wrapper (the API CubeMX generates around FreeRTOS):
+    </p>
+
+<pre><code class="language-c">/* Defined at file scope — handles needed for ISR notifications */
+TaskHandle_t hSequencerTask;
+TaskHandle_t hAudioTask;
+
+/* Called from main() before osKernelStart() */
+void create_application_tasks(void)
+{
+    /* SequencerTask — high priority, small stack */
+    osThreadAttr_t seq_attr = {
+        .name       = "Sequencer",
+        .stack_size = 512 * 4,          /* 512 words × 4 bytes = 2 KB */
+        .priority   = osPriorityHigh,
+    };
+    hSequencerTask = osThreadNew(SequencerTask, NULL, &seq_attr);
+
+    /* AudioTask — high priority, moderate stack for synthesis math */
+    osThreadAttr_t audio_attr = {
+        .name       = "Audio",
+        .stack_size = 1024 * 4,
+        .priority   = osPriorityHigh,
+    };
+    hAudioTask = osThreadNew(AudioTask, NULL, &audio_attr);
+
+    /* UITask — normal priority, redraws LCD at 20 Hz */
+    osThreadAttr_t ui_attr = {
+        .name       = "UI",
+        .stack_size = 1024 * 4,
+        .priority   = osPriorityNormal,
+    };
+    osThreadNew(UITask, NULL, &ui_attr);
+
+    /* FileTask — below normal, does SD card I/O at startup */
+    osThreadAttr_t file_attr = {
+        .name       = "File",
+        .stack_size = 2048 * 4,
+        .priority   = osPriorityBelowNormal,
+    };
+    osThreadNew(FileTask, NULL, &file_attr);
+}</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 4 — ISR-to-Task Signalling
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="isr-to-task">4. ISR-to-Task Signalling</h2>
+
+    <p>
+      Hardware interrupts (TIM6 tick, SAI DMA callbacks) cannot block, sleep, or
+      call most FreeRTOS APIs. FreeRTOS provides <code>FromISR</code> variants of
+      every signalling primitive. These are non-blocking and safe to call from any
+      interrupt whose NVIC priority is numerically greater than or equal to
+      <code>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code>
+      (i.e., lower urgency than the FreeRTOS kernel itself).
+    </p>
+
+    <h3>TIM6 &rarr; SequencerTask</h3>
+    <p>
+      TIM6 is configured as a free-running 1 &micro;s timer. Its <code>ARR</code> register
+      is set to the number of microseconds per MIDI tick at the current tempo, so
+      TIM6 fires exactly once per tick. The ISR uses the lightest possible
+      signalling mechanism — a <strong>task notification</strong> — to wake
+      SequencerTask:
+    </p>
+
+<pre><code class="language-c">/* stm32n6_it.c — generated by CubeMX, hand-augmented */
+extern TaskHandle_t hSequencerTask;
+
+void TIM6_IRQHandler(void)
+{
+    /* Clear the TIM6 update flag */
+    HAL_TIM_IRQHandler(&htim6);
+
+    /* Wake SequencerTask — one notification = one MIDI tick.
+       xHigherPriorityTaskWoken tells FreeRTOS whether a context
+       switch is needed immediately on ISR exit. */
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    vTaskNotifyGiveFromISR(hSequencerTask, &xHigherPriorityTaskWoken);
+
+    /* If SequencerTask is now the highest-priority ready task,
+       trigger PendSV to switch to it before returning from the ISR. */
+    portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+}
+
+/* In SequencerTask body */
+void SequencerTask(void *argument)
+{
+    for (;;)
+    {
+        /* Block here — costs nothing — until TIM6 fires */
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        /* We now have exactly one tick credit; process it */
+        timeline_engine_tick(&g_timeline);
+    }
+}</code></pre>
+
+    <h3>SAI DMA &rarr; AudioTask</h3>
+    <p>
+      HAL generates two callbacks when the DMA transfer hits the halfway point and
+      the end of the buffer. Both wake AudioTask to refill the idle half:
+    </p>
+
+<pre><code class="language-c">extern TaskHandle_t hAudioTask;
+
+/* Called by HAL when DMA has consumed the first half of the buffer */
+void HAL_SAI_TxHalfCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    vTaskNotifyGiveFromISR(hAudioTask, &xHigherPriorityTaskWoken);
+    portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+}
+
+/* Called by HAL when DMA has consumed the second half */
+void HAL_SAI_TxCpltCallback(SAI_HandleTypeDef *hsai)
+{
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    vTaskNotifyGiveFromISR(hAudioTask, &xHigherPriorityTaskWoken);
+    portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+}
+
+/* In AudioTask body */
+#define AUDIO_BUF_SAMPLES  1024          /* total — 2 halves of 512 stereo frames */
+static int16_t audio_buf[AUDIO_BUF_SAMPLES * 2];  /* stereo interleaved */
+static uint8_t fill_half = 0;
+
+void AudioTask(void *argument)
+{
+    /* Start DMA circular transfer before blocking */
+    HAL_SAI_Transmit_DMA(&hsai1, (uint8_t *)audio_buf,
+                          AUDIO_BUF_SAMPLES * 2 * sizeof(int16_t));
+    for (;;)
+    {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        /* Fill the half that DMA just finished playing */
+        int16_t *dest = audio_buf + (fill_half ? AUDIO_BUF_SAMPLES : 0);
+        synth_render_block(dest, AUDIO_BUF_SAMPLES / 2); /* 512 stereo frames */
+        fill_half ^= 1;
+    }
+}</code></pre>
+
+    <div class="warn">
+      <strong>NVIC priority ordering — common pitfall</strong>
+      Set TIM6 and SAI DMA NVIC priorities to a value <em>numerically greater</em>
+      than <code>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code> (typically 5).
+      CubeMX often defaults interrupt priorities to 0 (the highest possible), which
+      prevents <code>FromISR</code> calls from working correctly and causes hard faults.
+      In CubeMX: <strong>System Core &rarr; NVIC &rarr; TIM6 global interrupt &rarr;
+      Preemption Priority = 6</strong> (or any value &ge; configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY).
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 5 — Synchronization Objects
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="synchronization">5. Synchronization Objects</h2>
+
+    <h3>Mutex: Protecting the Playhead (Phase 3+)</h3>
+    <p>
+      In Phase 1, <code>global_tick</code> is a <code>volatile uint32_t</code>.
+      On any Cortex-M variant, a 32-bit aligned read or write is a single bus
+      transaction and therefore atomic — UITask can read it while SequencerTask
+      writes it without a race condition. No mutex needed.
+    </p>
+    <p>
+      In Phase 3, the seek feature lets UITask <em>write</em> to
+      <code>global_tick</code> in response to a touch event, while SequencerTask
+      may simultaneously be reading and incrementing it. This is a read-modify-write
+      that requires protection:
+    </p>
+
+<pre><code class="language-c">/* Global mutex handle, created once before osKernelStart() */
+osMutexId_t playhead_mutex;
+
+/* In create_application_tasks() */
+playhead_mutex = osMutexNew(NULL);
+
+/* SequencerTask — acquire mutex around the tick increment */
+void SequencerTask(void *argument)
+{
+    for (;;)
+    {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        osMutexAcquire(playhead_mutex, osWaitForever);
+        g_timeline.global_tick++;
+        timeline_engine_tick(&g_timeline);
+        osMutexRelease(playhead_mutex);
+    }
+}
+
+/* UITask — seek on touch */
+static void handle_seek_touch(uint32_t touch_x)
+{
+    uint32_t target_tick = x_to_tick(touch_x);
+    osMutexAcquire(playhead_mutex, osWaitForever);
+    g_timeline.global_tick = target_tick;
+    osMutexRelease(playhead_mutex);
+}</code></pre>
+
+    <div class="note">
+      <strong>Priority Inheritance</strong>
+      FreeRTOS mutexes implement priority inheritance automatically. If UITask holds
+      the playhead mutex and SequencerTask — which has higher priority — tries to
+      acquire it, the kernel temporarily boosts UITask to SequencerTask's priority
+      so it releases the mutex as fast as possible. This prevents the classic
+      priority inversion scenario where a low-priority task inadvertently blocks a
+      high-priority one for an unbounded time.
+    </div>
+
+    <h3>Semaphore: File-Load Handoff</h3>
+    <p>
+      FileTask signals SequencerTask that the MIDI data is ready using a binary
+      semaphore. SequencerTask blocks on it at startup and only begins ticking TIM6
+      after it is given:
+    </p>
+
+<pre><code class="language-c">osSemaphoreId_t file_ready_sem;
+
+/* FileTask body */
+void FileTask(void *argument)
+{
+    FATFS fs;
+    FIL   fp;
+
+    f_mount(&fs, "0:", 1);
+    f_open(&fp, "0:/song.mid", FA_READ);
+    midi_parse_file(&fp, &g_midi_song);
+    f_close(&fp);
+    f_mount(NULL, "0:", 0);
+
+    /* Signal that the song is loaded and parsed */
+    osSemaphoreRelease(file_ready_sem);
+
+    /* Nothing more to do — delete this task to reclaim its stack */
+    vTaskDelete(NULL);
+}
+
+/* SequencerTask body — wait for file before starting the clock */
+void SequencerTask(void *argument)
+{
+    /* Block here until FileTask finishes loading */
+    osSemaphoreAcquire(file_ready_sem, osWaitForever);
+
+    /* Arm TIM6 — MIDI ticks will now arrive */
+    HAL_TIM_Base_Start_IT(&htim6);
+
+    for (;;)
+    {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        timeline_engine_tick(&g_timeline);
+    }
+}</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 6 — Installation via CubeMX
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="installation">6. Installation via CubeMX</h2>
+
+    <p>
+      STM32CubeMX manages FreeRTOS as a middleware component and generates all
+      boilerplate — startup code, <code>FreeRTOSConfig.h</code>, heap selection,
+      and CMSIS-RTOS v2 wrappers — so you never have to set up the port layer by
+      hand. The steps below are specific to an STM32N6570-DK project.
+    </p>
+
+    <h3>Step 1 — Add the Middleware</h3>
+    <p>
+      In your <code>.ioc</code> file, navigate to
+      <strong>Middleware and Software Packs &rarr; FREERTOS</strong> and select
+      <strong>CMSIS_V2</strong> as the interface. This gives you the
+      <code>osThread</code>, <code>osQueue</code>, <code>osMutex</code> wrapper
+      API that is portable across RTOS implementations, while the underlying engine
+      remains FreeRTOS. You can freely mix in raw FreeRTOS API calls
+      (<code>xTaskCreate</code>, <code>xSemaphoreTake</code>, <code>FromISR</code>
+      variants) alongside the CMSIS wrappers in the same project.
+    </p>
+
+    <h3>Step 2 — Configure the Heap</h3>
+    <p>
+      Under <strong>FREERTOS &rarr; Config parameters &rarr; Memory management settings</strong>:
+    </p>
+    <ul class="prose">
+      <li><strong>Memory management scheme</strong> &rarr; <code>heap_4</code>
+          (best-fit with coalescing; the right default for most projects).</li>
+      <li><strong>TOTAL_HEAP_SIZE</strong> &rarr; at least the sum of all task stacks
+          plus headroom for queues and mutexes. For our four tasks:
+          (512 + 1024 + 1024 + 2048) &times; 4 bytes = ~18 KB of stacks alone.
+          Set <code>32768</code> (32 KB) as a safe starting value; the
+          STM32N657X0H3Q has 4.2 MB SRAM, so there is ample room.</li>
+    </ul>
+
+    <h3>Step 3 — Set the Tick Rate</h3>
+    <p>
+      <strong>FREERTOS &rarr; Config parameters &rarr; Kernel settings &rarr;
+      TICK_RATE_HZ</strong> &rarr; <code>1000</code> (1 kHz, the default).
+      This means <code>vTaskDelay(1)</code> waits one millisecond and
+      <code>pdMS_TO_TICKS(50)</code> = 50 for the UITask's 20 Hz update rate.
+    </p>
+    <p>
+      The FreeRTOS SysTick (1 kHz) is completely separate from TIM6 (which fires
+      at the MIDI tick rate). SysTick handles task scheduling; TIM6 handles musical
+      tempo. They operate independently on different hardware timers.
+    </p>
+
+    <h3>Step 4 — Adjust NVIC Priorities</h3>
+    <p>
+      Navigate to <strong>System Core &rarr; NVIC</strong>. For every interrupt
+      whose ISR will call a FreeRTOS <code>FromISR</code> function, set its
+      preemption priority to a value equal to or numerically greater than
+      <code>configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code> (default: 5).
+    </p>
+
+    <table class="ref">
+      <tr>
+        <th>Interrupt</th>
+        <th>Suggested Preemption Priority</th>
+        <th>Calls a FromISR function?</th>
+      </tr>
+      <tr>
+        <td>TIM6 global interrupt</td>
+        <td>6</td>
+        <td>Yes — <code>vTaskNotifyGiveFromISR</code></td>
+      </tr>
+      <tr>
+        <td>DMA SAI Tx (GPDMA channel)</td>
+        <td>6</td>
+        <td>Yes — <code>vTaskNotifyGiveFromISR</code></td>
+      </tr>
+      <tr>
+        <td>SDMMC2 global interrupt</td>
+        <td>7</td>
+        <td>No direct FreeRTOS call (HAL internal)</td>
+      </tr>
+      <tr>
+        <td>EXTI (touch controller INT pin)</td>
+        <td>7</td>
+        <td>Optional — can post to a queue from ISR</td>
+      </tr>
+      <tr>
+        <td>SysTick (FreeRTOS kernel tick)</td>
+        <td>15 (lowest)</td>
+        <td>FreeRTOS internal only</td>
+      </tr>
+    </table>
+
+    <h3>Step 5 — Generate Code and Inspect</h3>
+    <p>
+      Click <strong>Generate Code</strong>. CubeMX adds
+      <code>Middlewares/Third_Party/FreeRTOS/</code> to your project tree. The key
+      generated files are <code>Core/Inc/FreeRTOSConfig.h</code> (all tunable
+      parameters) and <code>Core/Src/freertos.c</code> (where CubeMX places any
+      tasks you defined in the GUI). You will add
+      <code>create_application_tasks()</code> here or call it from
+      <code>MX_FREERTOS_Init()</code>.
+    </p>
+    <p>
+      <code>main()</code> ends with two calls that replace the old bare-metal loop:
+    </p>
+
+<pre><code class="language-c">int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
+
+    /* Initialize all peripherals (generated by CubeMX) */
+    MX_GPIO_Init();
+    MX_DMA_Init();
+    MX_SAI1_Init();
+    MX_TIM6_Init();
+    MX_SDMMC2_Init();
+    MX_I2C1_Init();      /* CS42L51 codec and touch IC */
+    MX_LTDC_Init();
+
+    /* FreeRTOS kernel init — must happen before creating tasks */
+    osKernelInitialize();
+
+    /* Create RTOS synchronization objects */
+    file_ready_sem = osSemaphoreNew(1, 0, NULL);  /* initial count 0 — starts locked */
+    playhead_mutex = osMutexNew(NULL);
+
+    /* Create application tasks */
+    create_application_tasks();
+
+    /* Hand control to the FreeRTOS scheduler — never returns */
+    osKernelStart();
+
+    for (;;) {}   /* should never reach here */
+}</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 7 — FreeRTOSConfig.h
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="freertosconfig">7. FreeRTOSConfig.h — Key Parameters</h2>
+
+    <p>
+      CubeMX generates a complete <code>FreeRTOSConfig.h</code>. The parameters
+      most relevant to this project and their recommended values:
+    </p>
+
+<pre><code class="language-c">/* ── Scheduler behaviour ──────────────────────────────────────── */
+
+/* Use preemptive scheduling (not co-operative) */
+#define configUSE_PREEMPTION                    1
+
+/* Give equal-priority tasks a fair time-slice of CPU */
+#define configUSE_TIME_SLICING                  1
+
+/* FreeRTOS SysTick rate — used for vTaskDelay() and timeouts */
+#define configTICK_RATE_HZ                      ((TickType_t)1000)
+
+/* Number of priority levels (0 = idle, N-1 = highest) */
+#define configMAX_PRIORITIES                    8
+
+/* ── Memory ───────────────────────────────────────────────────── */
+
+/* Total FreeRTOS heap in bytes — allocated from SRAM on N657X0H3Q */
+#define configTOTAL_HEAP_SIZE                   ((size_t)(32 * 1024))
+
+/* Minimum stack size for any task (in words, not bytes) */
+#define configMINIMAL_STACK_SIZE                128
+
+/* ── ISR safety ───────────────────────────────────────────────── */
+
+/* Highest NVIC priority level that may call FreeRTOS FromISR APIs.
+   Any interrupt with a numerically LOWER priority value (= more urgent)
+   than this must NEVER call any FreeRTOS API — it will never be masked
+   by the kernel and is reserved for true hard real-time ISRs only.    */
+#define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY  5
+
+/* Translated to ARM CMSIS NVIC encoding */
+#define configMAX_SYSCALL_INTERRUPT_PRIORITY \
+    (configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY << (8 - __NVIC_PRIO_BITS))
+
+/* ── Development safety hooks ─────────────────────────────────── */
+
+/* Detect stack overflows during development (mode 2 = pattern check) */
+#define configCHECK_FOR_STACK_OVERFLOW          2
+
+/* Catch heap exhaustion */
+#define configUSE_MALLOC_FAILED_HOOK            1
+
+/* ── Features used by this project ───────────────────────────── */
+#define configUSE_MUTEXES                       1
+#define configUSE_COUNTING_SEMAPHORES           1
+#define configUSE_TASK_NOTIFICATIONS            1   /* required for FromISR pattern */
+#define configUSE_TIMERS                        0   /* not needed yet */</code></pre>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 8 — Memory & Stack Sizing
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="memory">8. Memory and Stack Sizing</h2>
+
+    <p>
+      Stack sizing is the most common source of hard-to-reproduce FreeRTOS bugs.
+      Each task needs enough stack for its deepest call chain, all local variables,
+      and the hardware exception/context frame that FreeRTOS saves on every context
+      switch. Enable <code>configCHECK_FOR_STACK_OVERFLOW 2</code> during development
+      — it writes a known pattern to the bottom of each stack and checks it on every
+      context switch, catching overflows immediately instead of hours later when
+      memory corruption manifests as a random crash in an unrelated location.
+    </p>
+
+    <table class="ref">
+      <tr>
+        <th>Task</th>
+        <th>Stack (words)</th>
+        <th>Stack (bytes)</th>
+        <th>Notes</th>
+      </tr>
+      <tr>
+        <td>SequencerTask</td>
+        <td>512</td>
+        <td>2 048</td>
+        <td>Calls <code>timeline_engine_tick()</code>; no printf, no deep recursion</td>
+      </tr>
+      <tr>
+        <td>AudioTask</td>
+        <td>1 024</td>
+        <td>4 096</td>
+        <td><code>synth_render_block()</code> may use local float or int32 arrays</td>
+      </tr>
+      <tr>
+        <td>UITask</td>
+        <td>1 024</td>
+        <td>4 096</td>
+        <td>BSP draw calls and local draw buffers; BSP may use printf internally</td>
+      </tr>
+      <tr>
+        <td>FileTask</td>
+        <td>2 048</td>
+        <td>8 192</td>
+        <td>FATFS allocates sector buffers on the stack; <code>f_read</code> needs headroom</td>
+      </tr>
+      <tr>
+        <td>FreeRTOS idle task</td>
+        <td>128</td>
+        <td>512</td>
+        <td>Kernel default (<code>configMINIMAL_STACK_SIZE</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>Total stacks</strong></td>
+        <td><strong>4 736</strong></td>
+        <td><strong>~19 KB</strong></td>
+        <td>Comfortable in 4.2 MB SRAM; add ~100 bytes per task for FreeRTOS TCBs</td>
+      </tr>
+    </table>
+
+    <p>
+      After a stable run in development, use
+      <code>uxTaskGetStackHighWaterMark(task_handle)</code> to query how many
+      stack words remain unused at peak usage. If the watermark is below 32 words,
+      increase the stack. If it is above 256, you can safely reduce it.
+    </p>
+
+<pre><code class="language-c">/* Debugging aid — call from UITask or a debug UART task */
+void print_stack_usage(void)
+{
+    UBaseType_t seq_hwm   = uxTaskGetStackHighWaterMark(hSequencerTask);
+    UBaseType_t audio_hwm = uxTaskGetStackHighWaterMark(hAudioTask);
+    /* Use SWO trace or a dedicated debug UART — never printf from SequencerTask */
+    printf("SequencerTask HWM: %lu words remaining\r\n", (uint32_t)seq_hwm);
+    printf("AudioTask     HWM: %lu words remaining\r\n", (uint32_t)audio_hwm);
+}
+
+/* Check free heap after startup */
+void check_heap(void)
+{
+    size_t free_heap = xPortGetFreeHeapSize();
+    printf("Free FreeRTOS heap: %u bytes\r\n", (unsigned)free_heap);
+    /* If below ~4 KB, increase configTOTAL_HEAP_SIZE */
+}</code></pre>
+
+    <div class="good">
+      <strong>Heap budget on N6570-DK</strong>
+      The STM32N657X0H3Q has 4.2 MB of SRAM. You can set
+      <code>configTOTAL_HEAP_SIZE</code> to 128 KB or more without any concern —
+      the real bottleneck on this device is external NOR flash capacity, not RAM.
+      Start conservatively at 32 KB, measure with <code>xPortGetFreeHeapSize()</code>,
+      and grow only if needed.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 9 — XIP Flash Caveat
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="xip-caveat">9. XIP Flash Caveat: No Internal Flash on N657X0H3Q</h2>
+
+    <p>
+      The STM32N657X0H3Q has no internal flash. All application code — including
+      the FreeRTOS kernel — is stored on external OctoSPI NOR flash
+      (e.g., a 512 Mb MX25UM51245G) and executed in place (XIP) via the XSPI
+      interface. This is transparent to your C code: the linker script maps the
+      XIP region as a normal read-only flash region and the Cortex-M55 fetches
+      instructions from it automatically, accelerated by the on-chip I-cache.
+    </p>
+
+    <h3>Vector Table Must Be in SRAM</h3>
+    <p>
+      The ARM vector table — which includes FreeRTOS's PendSV and SysTick exception
+      handlers — must be relocated to SRAM (<code>AXISRAM</code> at
+      <code>0x2400&nbsp;0000</code>) at startup. This ensures interrupt vectors are
+      always reachable even if the OctoSPI interface is briefly busy (e.g., during
+      a write or erase cycle). ST's BSP and the generated linker script for the
+      N6570-DK already handle this: the startup code calls
+      <code>SCB-&gt;VTOR = SRAM_BASE</code> after copying the table from NOR flash
+      to SRAM during boot.
+    </p>
+
+    <h3>I-Cache for XIP Performance</h3>
+    <p>
+      With the I-cache enabled (<code>SCB_EnableICache()</code>, which the BSP
+      enables by default), XIP code fetch performance is high enough that FreeRTOS
+      context-switch overhead is dominated by register save/restore on the Cortex-M55
+      stack, not by flash access latency. If you observe unexpectedly high
+      context-switch jitter, confirm that the XIP region is marked as Normal
+      (cacheable) memory in the MPU configuration.
+    </p>
+
+    <div class="note">
+      <strong>SD card and XIP do not conflict</strong>
+      The SD card (SDMMC2) stores only data — MIDI files. The OctoSPI NOR flash
+      stores only code — executed via XIP. They use entirely separate hardware
+      interfaces and buses. FileTask reading a MIDI file from the SD card cannot
+      stall the XIP fetch of the FreeRTOS scheduler or any application code.
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION 10 — Resources
+    ═══════════════════════════════════════════════════════════════ -->
+    <h2 id="resources">10. Further Study &amp; Resources</h2>
+
+    <h3>Official FreeRTOS Documentation</h3>
+    <table class="ref">
+      <tr>
+        <th>Resource</th>
+        <th>What It Covers</th>
+      </tr>
+      <tr>
+        <td><a href="https://www.freertos.org/" style="color:#7ab3ff;">freertos.org</a></td>
+        <td>The official site — API reference, getting started guides, demos, and the FreeRTOS kernel source download.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.freertos.org/RTOS-task-states.html" style="color:#7ab3ff;">freertos.org/RTOS-task-states.html</a></td>
+        <td>Interactive task state diagram (Running, Ready, Blocked, Suspended) — essential mental model for understanding the scheduler.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.freertos.org/a00110.html" style="color:#7ab3ff;">freertos.org/a00110.html</a></td>
+        <td>Complete <code>FreeRTOSConfig.h</code> reference — every macro explained with valid ranges and defaults.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.freertos.org/RTOS_Task_Notification_As_Semaphore.html" style="color:#7ab3ff;">Task Notifications</a></td>
+        <td>How task notifications replace semaphores and queues for the common one-ISR-to-one-task pattern used throughout this project.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.freertos.org/Real-time-embedded-RTOS-mutexes.html" style="color:#7ab3ff;">Mutexes &amp; Priority Inheritance</a></td>
+        <td>How FreeRTOS mutexes differ from binary semaphores and how priority inheritance prevents inversion.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.freertos.org/a00016.html" style="color:#7ab3ff;">Interrupt Safety</a></td>
+        <td>The rules governing which APIs can be called from an ISR and how <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> works on Cortex-M.</td>
+      </tr>
+    </table>
+
+    <h3>STM32 &amp; CubeMX Integration</h3>
+    <table class="ref">
+      <tr>
+        <th>Resource</th>
+        <th>What It Covers</th>
+      </tr>
+      <tr>
+        <td><a href="https://www.st.com/resource/en/user_manual/um1722-developing-applications-on-stm32cube-with-rtos-stmicroelectronics.pdf" style="color:#7ab3ff;">ST UM1722 — Developing Applications on STM32Cube with RTOS</a></td>
+        <td>ST's official guide for using FreeRTOS (via CMSIS-RTOS) with STM32CubeMX and STM32CubeIDE. Covers task creation, inter-task communication, and CubeMX configuration screens step by step.</td>
+      </tr>
+      <tr>
+        <td><a href="https://wiki.st.com/stm32mcu/wiki/Introduction_to_FREERTOS" style="color:#7ab3ff;">ST Wiki: Introduction to FreeRTOS</a></td>
+        <td>ST's community wiki covering STM32-specific FreeRTOS setup, CMSIS-RTOS v2 wrapper usage, and common pitfalls with NVIC priority configuration.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.st.com/resource/en/reference_manual/rm0486-stm32n657x0-stm32n647x0-armbased-32bit-mcus-stmicroelectronics.pdf" style="color:#7ab3ff;">STM32N657X0 Reference Manual (RM0486)</a></td>
+        <td>Authoritative hardware reference for the MCU on the N6570-DK. Essential for TIM6 ARR/prescaler setup, SAI DMA channel assignment, SDMMC2 configuration, and NVIC priority register layout.</td>
+      </tr>
+    </table>
+
+    <h3>Books</h3>
+    <table class="ref">
+      <tr>
+        <th>Title</th>
+        <th>Why It's Useful</th>
+      </tr>
+      <tr>
+        <td><em>Mastering the FreeRTOS Real Time Kernel</em> — Richard Barry</td>
+        <td>Written by FreeRTOS's creator. The most thorough treatment of the scheduler, memory management, queues, semaphores, and software timers available. A free PDF is distributed on freertos.org.</td>
+      </tr>
+      <tr>
+        <td><em>The Definitive Guide to ARM Cortex-M33</em> — Joseph Yiu</td>
+        <td>Covers the NVIC, SysTick, PendSV, MPU, and memory model that FreeRTOS's Cortex-M port relies on. The Cortex-M55 (our MCU) is a superset of M33, so this guide applies directly to interrupt and context-switch mechanics.</td>
+      </tr>
+      <tr>
+        <td><em>Real-Time Concepts for Embedded Systems</em> — Qing Li &amp; Caroline Yao</td>
+        <td>Language-agnostic treatment of RTOS fundamentals: scheduling theory, priority inversion, deadlock, inter-task communication patterns. Good companion reading alongside the FreeRTOS-specific material.</td>
+      </tr>
+    </table>
+
+    <h3>ST Community &amp; Example Projects</h3>
+    <table class="ref">
+      <tr>
+        <th>Resource</th>
+        <th>What It Covers</th>
+      </tr>
+      <tr>
+        <td><a href="https://github.com/STMicroelectronics/STM32CubeN6" style="color:#7ab3ff;">STM32CubeN6 GitHub Repository</a></td>
+        <td>ST's official firmware package for the STM32N6 family. Contains FreeRTOS example projects targeting the N6570-DK board, BSP drivers, and the HAL source that CubeMX generates against.</td>
+      </tr>
+      <tr>
+        <td><a href="https://community.st.com/" style="color:#7ab3ff;">ST Community Forum</a></td>
+        <td>Active forum with STM32 + FreeRTOS Q&amp;A. Searching for "N6570" or "FreeRTOS NVIC priority" surfaces many solved configuration problems directly relevant to this project.</td>
+      </tr>
+      <tr>
+        <td><a href="https://github.com/FreeRTOS/FreeRTOS-Kernel" style="color:#7ab3ff;">FreeRTOS-Kernel GitHub</a></td>
+        <td>The upstream kernel source (MIT licence). Useful for reading the Cortex-M55 port layer (<code>portable/GCC/ARM_CM55/</code>) to understand exactly how PendSV, SysTick, and the interrupt masking registers are used.</td>
+      </tr>
+    </table>
+
+  </main>
+</body>
+</html>
