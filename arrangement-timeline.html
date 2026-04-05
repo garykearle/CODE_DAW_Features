@@ -157,7 +157,7 @@
         <a href="arrangement-timeline.html">Arrangement Timeline</a>
         <ul class="submenu">
           <li><a href="#what-is">What Is a Timeline?</a></li>
-          <li><a href="#display-arch">Display Architecture</a></li>
+          <li><a href="#display-arch">Display &amp; Touch</a></li>
           <li><a href="#data-structures">Data Structures</a></li>
           <li><a href="#phase1-engine">Phase 1: Engine</a></li>
           <li><a href="#phase1-ui">Phase 1: LCD UI</a></li>
@@ -261,185 +261,115 @@
     <!-- ═══════════════════════════════════════════════════════════
          SECTION 2 — Display & Touch Architecture
     ═══════════════════════════════════════════════════════════════ -->
-    <h2 id="display-arch">2. Display &amp; Touch Architecture on the STM32N6570-DK</h2>
+    <h2 id="display-arch">2. Display &amp; Touch Architecture</h2>
 
     <p>
-      If you have never written display code before, this section explains
-      the hardware pipeline from the STM32 to the glass panel, how drawing
-      functions actually work, and how touch coordinates arrive at your code.
-      Skip to <a href="#data-structures" style="color:#7ab3ff;">Section 3</a>
-      if you already know LTDC and BSP_TS.
-    </p>
-
-    <h3>2.1 — LTDC: The LCD-TFT Display Controller</h3>
-
-    <p>
-      The <strong>LTDC</strong> (LCD-TFT Display Controller) is a hardware
-      peripheral inside the STM32N657X0. Its job is to <em>continuously</em>
-      read a block of RAM called the <strong>framebuffer</strong> and drive the
-      LCD panel with the correct parallel signals — one pixel every pixel-clock
-      cycle. You never manually "send" pixels to the display; the hardware does
-      it automatically at ~60 frames per second.
+      The timeline uses the N6570-DK's 800&times;480 RGB565 touchscreen.
+      If you are new to display programming, read the
+      <a href="../HOWTOs/display.html" style="color:#7ab3ff;">STM32 HAL Display &amp; Touch guide</a>
+      first — it covers LTDC, DMA2D, the framebuffer model, the BSP LCD/touch API,
+      drawing strategies, and tearing/VSYNC in full detail.
     </p>
 
     <p>
-      The LCD panel receives four sets of signals from LTDC:
+      This section documents only what is <em>specific to the arrangement timeline
+      implementation</em>: the screen layout, the RGB565 colour palette, the touch
+      zones, and how the Phase 1–3 draw loop integrates with the timeline engine.
     </p>
-    <ul style="margin: 8px 0 16px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.1;">
-      <li><strong>Pixel data</strong> — R[4:0], G[5:0], B[4:0] (16-bit RGB565 on the DK)</li>
-      <li><strong>HSYNC</strong> — horizontal sync pulse, fires once per scanline</li>
-      <li><strong>VSYNC</strong> — vertical sync pulse, fires once per frame (~60 Hz)</li>
-      <li><strong>DE</strong> — data enable, HIGH only during the visible pixel area</li>
-    </ul>
+
+    <h3>2.1 — Screen Layout</h3>
 
     <p>
-      The pixel clock on the N6570-DK is configured via PLL2 or PLL3 in CubeMX
-      to produce approximately 33 MHz, which gives 800×480 pixels at 60 Hz
-      when combined with the blanking intervals (HSYNC/VSYNC width, back porch,
-      front porch) documented in the DK LCD datasheet.
+      The 800&times;480 screen is divided into four bands:
     </p>
 
-    <div class="note">
-      <strong>You never configure LTDC manually after CubeMX</strong>
-      Once CubeMX generates the <code>MX_LTDC_Init()</code> code and you call
-      <code>BSP_LCD_Init(0, LCD_ORIENTATION_LANDSCAPE)</code> at startup, LTDC
-      is running and displaying the framebuffer. Every subsequent drawing
-      operation is just a write to RAM.
+    <div class="screen-diagram">  800 px wide
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │  ARRANGEMENT TIMELINE              BPM: 120                    [⟳ LOOP]      │  y   0 –  49  (header bar)
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │  1         2         3         4         5         6         7         8     │  y  50 –  69  (bar ruler)
+ ├──────┬───────────────────────────────────────────────────────────────────────┤
+ │ Tr 1 │  [═══ Mary ═══════]            [══ Twinkle ═════]                     │  y  70 – 169  (track 1)
+ ├──────┴───────────────────────────────────────────────────────────────────────┤
+ │      │                                  (empty — Phase 2 adds Track 2)       │  y 170 – 269  (track 2)
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │                    ▲ playhead (2 px vertical line, moves right)              │
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │  [■ STOP]        [▶ PLAY / ▐▐ PAUSE]        Vol:  ──────────●──────  80%     │  y 390 – 479  (transport)
+ └──────────────────────────────────────────────────────────────────────────────┘
     </div>
 
-    <h3>2.2 — The Framebuffer: Drawing = Writing Memory</h3>
-
     <p>
-      The framebuffer is a contiguous block of RAM that LTDC reads from.
-      On the N6570-DK it lives in AXISRAM starting at <code>0x24000000</code>.
+      The <strong>track label column</strong> is 60 px wide on the left.
+      The <strong>timeline drawing area</strong> starts at x=60 and is 740 px wide.
+      The helper function <code>tick_to_x()</code> converts a global tick value to a
+      pixel x-coordinate within that 740 px area.
+      See
+      <a href="../HOWTOs/display.html#s12" style="color:#7ab3ff;">Drawing Strategies</a>
+      in the Display guide for the full-redraw approach used here.
     </p>
 
-    <p>
-      The DK uses <strong>RGB565</strong> pixel format: each pixel is exactly
-      2 bytes (a <code>uint16_t</code>). The bit layout is:
-    </p>
+    <h3>2.2 — RGB565 Colour Palette</h3>
 
-    <table class="ref">
-      <tr><th>Bits</th><th>Field</th><th>Range</th><th>Example</th></tr>
-      <tr><td>[15:11]</td><td>Red</td><td>0–31</td><td>0x1F = full red</td></tr>
-      <tr><td>[10:5]</td><td>Green</td><td>0–63</td><td>0x3F = full green</td></tr>
-      <tr><td>[4:0]</td><td>Blue</td><td>0–31</td><td>0x1F = full blue</td></tr>
-    </table>
-
-    <p>
-      The framebuffer is laid out row-by-row, left-to-right. Pixel (x, y) lives at
-      byte offset <code>(y × 800 + x) × 2</code> from the base address.
-      Total size: 800 × 480 × 2 = <strong>768 KB</strong>.
-    </p>
-
-    <p>
-      You almost never calculate these offsets yourself. The DK BSP provides
-      drawing functions that handle addressing internally:
-    </p>
-
-    <table class="ref">
-      <tr><th>BSP Function</th><th>What It Does</th></tr>
-      <tr><td><code>BSP_LCD_Init(0, LCD_ORIENTATION_LANDSCAPE)</code></td><td>Initialise LTDC, point it at the AXISRAM framebuffer, enable display</td></tr>
-      <tr><td><code>BSP_LCD_SetActiveLayer(0, 0)</code></td><td>Select Layer 0 (the only layer in Phase 1)</td></tr>
-      <tr><td><code>BSP_LCD_FillRect(0, x, y, w, h, color)</code></td><td>Fill a rectangle with an RGB565 colour (uses DMA2D for large fills)</td></tr>
-      <tr><td><code>BSP_LCD_DisplayStringAt(0, x, y, str, mode)</code></td><td>Render a null-terminated string using the built-in font</td></tr>
-      <tr><td><code>BSP_LCD_SetTextColor(0, color)</code></td><td>Set the colour used by the next DisplayStringAt call</td></tr>
-      <tr><td><code>BSP_LCD_Refresh(0)</code></td><td>On some BSP versions, signals end-of-frame; on others it is a no-op since LTDC reads continuously</td></tr>
-    </table>
-
-    <div class="note">
-      <strong>DMA2D — The Chrom-ART Accelerator</strong>
-      <code>BSP_LCD_FillRect()</code> internally uses the DMA2D peripheral for
-      rectangles larger than a few dozen pixels. DMA2D is a dedicated hardware
-      pixel fill/copy engine — it writes the fill colour into the framebuffer
-      without tying up the CPU. For small items (text, thin lines) the BSP uses
-      direct CPU writes instead. You don't need to call DMA2D yourself.
-    </div>
-
-    <h3>2.3 — Touch Controller: How Coordinates Arrive</h3>
+<pre><code class="language-c">/* timeline_ui.c — RGB565 colour palette */
+#define COL_BG              0x0861U  /* very dark blue-grey background        */
+#define COL_PANEL           0x10A2U  /* slightly lighter — header/footer      */
+#define COL_TRACK_BG        0x18C3U  /* track row background                  */
+#define COL_CLIP_IDLE       0x04FFU  /* cyan — inactive clip block            */
+#define COL_CLIP_ACTIVE     0x07E0U  /* green — currently playing clip        */
+#define COL_CLIP_BORDER     0x0EFFU  /* brighter cyan border                  */
+#define COL_PLAYHEAD        0xF800U  /* red playhead line                     */
+#define COL_RULER_LINE      0x3186U  /* dim ruler tick marks                  */
+#define COL_TEXT            0xFFFFU  /* white                                 */
+#define COL_TEXT_DIM        0x7BEFU  /* grey                                  */
+#define COL_BTN_STOP        0xF800U  /* red stop button                       */
+#define COL_BTN_PLAY        0x07E0U  /* green play button                     */
+#define COL_BTN_IDLE        0x2945U  /* dark grey idle button                 */
+#define COL_PROGRESS_FG     0x04FFU  /* filled part of volume slider          */
+#define COL_PROGRESS_BG     0x3186U  /* unfilled part                         */
+</code></pre>
 
     <p>
-      The N6570-DK's 5&quot; panel has a <strong>capacitive multi-touch
-      overlay</strong> (typically a GT911 or FT series IC). It sits on a
-      separate I2C bus from the audio codec and communicates finger positions
-      back to the STM32.
+      See the
+      <a href="../HOWTOs/display.html#s2-rgb565" style="color:#7ab3ff;">RGB565 format section</a>
+      of the Display guide for how to build these colour constants from (R, G, B) values.
     </p>
 
-    <p>
-      Here is the chain from finger to code:
-    </p>
-    <ol style="margin: 8px 0 20px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.3;">
-      <li>Finger touches glass → touch IC detects change in capacitance grid.</li>
-      <li>Touch IC writes coordinates into its own internal registers and asserts its <strong>INT</strong> pin.</li>
-      <li>The INT pin is connected to a GPIO on the STM32 (configured as an EXTI input in the BSP).</li>
-      <li>The BSP's EXTI handler sets a flag; <code>BSP_TS_GetState()</code> reads the touch IC via I2C and returns the result.</li>
-      <li>Your UITask polls <code>BSP_TS_GetState()</code> every ~20 ms and acts on touch points.</li>
-    </ol>
+    <h3>2.3 — Touch Zones</h3>
 
-    <p>
-      The BSP abstracts the IC completely. Your code only ever calls two
-      functions:
-    </p>
+<pre><code class="language-c">/* Axis-aligned rectangle used for touch hit-testing */
+typedef struct { uint16_t x, y, w, h; } Zone;
 
-<pre><code class="language-c">/*
- * Initialise the touch controller (call once, after BSP_LCD_Init).
- * Parameters are the display width and height in pixels.
- */
-BSP_TS_Init(800, 480);
+static const Zone ZONE_STOP   = {  30, 400, 160,  60 };
+static const Zone ZONE_PLAY   = { 220, 400, 200,  60 };
+static const Zone ZONE_LOOP   = { 680,  10, 110,  30 };
+static const Zone ZONE_VOL    = {  80, 460, 620,  14 };  /* volume slider */
 
-/*
- * Poll for touch points.  Fill in a TS_State_t struct.
- *
- * TS_State_t ts;
- * BSP_TS_GetState(0, &ts);
- *
- * Fields used:
- *   ts.TouchDetected              — non-zero if at least one finger is down
- *   ts.TouchX[0], ts.TouchY[0]   — pixel coords of the first touch point
- *   ts.TouchX[1], ts.TouchY[1]   — second touch point (multi-touch, Phase 3+)
- *
- * Coordinates are always in landscape orientation, origin top-left:
- *   x: 0 (left) → 799 (right)
- *   y: 0 (top)  → 479 (bottom)
- */
-TS_State_t ts;
-BSP_TS_GetState(0, &ts);
-if (ts.TouchDetected) {
-    uint16_t tx = ts.TouchX[0];
-    uint16_t ty = ts.TouchY[0];
-    /* hit-test tx, ty against your UI zones */
+/* Hit-test helper */
+static bool hit(const Zone *z, uint16_t tx, uint16_t ty)
+{
+    return tx >= z->x && tx < z->x + z->w &&
+           ty >= z->y && ty < z->y + z->h;
 }
 </code></pre>
 
-    <h3>2.4 — Drawing Model: Write, Then the Hardware Shows It</h3>
-
     <p>
-      The LTDC peripheral reads the framebuffer <em>continuously</em>, every
-      frame. There is no "push frame to display" call you have to make.
-      The workflow in your UITask is simply:
-    </p>
-    <ol style="margin: 8px 0 20px 28px; font-size: .9rem; color: #c0c0d8; line-height: 2.3;">
-      <li>Call <code>BSP_LCD_FillRect()</code> and <code>BSP_LCD_DisplayStringAt()</code> to draw your UI into the framebuffer.</li>
-      <li>Optionally call <code>BSP_LCD_Refresh(0)</code> to flush any cached writes.</li>
-      <li>LTDC automatically reads the updated framebuffer and shows it at the next VSYNC.</li>
-    </ol>
-
-    <p>
-      In Phase 1 we redraw the <em>entire screen</em> every 50 ms (20 Hz). This
-      is the simplest possible approach — clear everything, then redraw. It is
-      fast enough for a transport UI because the DMA2D handles large fills without
-      CPU stalls.
+      The touch polling pattern — edge-triggering on the rising edge of
+      <code>ts.TouchDetected</code>, polling at 20 Hz — is described in the
+      <a href="../HOWTOs/display.html#s11-code" style="color:#7ab3ff;">BSP Touch Functions section</a>
+      of the Display guide.
     </p>
 
-    <div class="warn">
-      <strong>Tearing (and how to avoid it in later phases)</strong>
-      If LTDC is scanning the screen while you are mid-draw, the display can
-      show a partially-updated frame — a horizontal glitch line called a
-      <em>tear</em>. At 20 Hz redraws the chance of catching a tear is low,
-      but it can happen. Phase 3 introduces a <strong>VSYNC-aligned swap</strong>
-      using the LTDC line interrupt to start drawing only after the beam has
-      passed the bottom of the screen.
-    </div>
+    <h3>2.4 — Draw Cycle</h3>
+
+    <p>
+      UITask redraws the entire screen at 20 Hz (Phase 1–2). Phase 3 switches
+      to VSYNC-aligned drawing using the LTDC line interrupt at row 479, eliminating
+      tearing. The full draw order (background → ruler → clips → playhead → transport)
+      is documented in Section 5. The VSYNC technique is explained in the
+      <a href="../HOWTOs/display.html#s13" style="color:#7ab3ff;">Tearing &amp; VSYNC section</a>
+      of the Display guide.
+    </p>
 
 
     <!-- ═══════════════════════════════════════════════════════════
